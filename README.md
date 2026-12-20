@@ -1,5 +1,14 @@
 # Nexo CRM — Fase 011 (versión local funcional)
 
+## Versión publicada
+
+- **Código (repositorio público):** https://github.com/carusso-1/nexo-crm
+- **Aplicación en vivo (GitHub Pages):** https://carusso-1.github.io/nexo-crm/
+
+> La versión publicada es la misma app estática compilada (rama `gh-pages` del repo).
+> Sus datos también se guardan en el LocalStorage de **cada visitante**: la copia local
+> (`localhost`) y la copia publicada **no comparten datos** entre sí.
+
 ## ¿Qué es este proyecto?
 
 **Nexo CRM** es una aplicación web tipo CRM (Customer Relationship Management) construida
@@ -187,6 +196,22 @@ npm.cmd run preview   # Sirve la versión compilada para revisarla tal cual sald
 
 - Base de datos real (p. ej. Supabase) sustituyendo el servicio de LocalStorage.
 - Integraciones reales de mensajería (WhatsApp, Instagram, Facebook, Telegram, correo).
-- Automatizaciones con n8n y agentes de IA, autenticación de usuarios,
-  despliegue en Vercel y publicación en GitHub — **ninguno de estos existe aún** y
-  la interfaz actual tampoco finge que existan.
+- Automatizaciones con n8n y agentes de IA y autenticación de usuarios — **nada de
+  esto existe aún** y la interfaz actual tampoco finge que exista.
+
+### Publicación en GitHub Pages (ya configurada)
+
+El repositorio es público y la página se sirve desde la rama `gh-pages`.
+Para publicar una actualización después de cambiar código:
+
+```powershell
+git add -A
+git commit -m "Descripción del cambio"
+git push
+npm.cmd run build
+npx.cmd --yes gh-pages -d dist -b gh-pages
+```
+
+En 1–2 minutos la nueva versión estará en https://carusso-1.github.io/nexo-crm/
+(un cambio de `vite.config.ts` con `base: './'` hace que el mismo build funcione
+en local y en la subruta de Pages).
