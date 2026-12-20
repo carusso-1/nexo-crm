@@ -6,8 +6,8 @@
 - **Aplicación en vivo (GitHub Pages):** https://carusso-1.github.io/nexo-crm/
 
 > La versión publicada es la misma app estática compilada (rama `gh-pages` del repo).
-> Sus datos también se guardan en el LocalStorage de **cada visitante**: la copia local
-> (`localhost`) y la copia publicada **no comparten datos** entre sí.
+> Cuando se compila con las variables de Supabase, **local y publicado comparten la
+> misma base en la nube**; sin ellas, cada navegador guarda su propia copia local.
 
 ## ¿Qué es este proyecto?
 
@@ -46,7 +46,8 @@ oportunidad, el panel cambia al instante.
 | **TypeScript 5** | Modelos de datos tipados (`Contact`, `Conversation`, `Message`, `Opportunity`) |
 | **Vite 6** | Levantar el servidor de desarrollo y compilar la app |
 | **CSS puro** | Diseño responsive (menú lateral, tarjetas, tablas, tablero) sin librerías extra |
-| **LocalStorage** | Guardar los datos en el navegador entre visitas |
+| **Supabase (PostgreSQL)** | Base de datos en la nube: guarda contactos, conversaciones, mensajes y oportunidades |
+| **LocalStorage** | Respaldo automático si Supabase no está configurado o no hay conexión |
 
 No se usan librerías de UI ni de estado: a propósito, para mantener el proyecto simple
 y fácil de estudiar en esta fase.
@@ -158,6 +159,55 @@ npm.cmd run build     # Compila la versión final en la carpeta dist/ (comprueba
 npm.cmd run preview   # Sirve la versión compilada para revisarla tal cual saldría
 ```
 
+## Base de datos Supabase
+
+- Carpeta **`supabase/`**: configuración del proyecto y la migración SQL
+  (`supabase/migrations/20261220172313_nexo_crm_fase011.sql`) que crea las tablas
+  `contactos`, `conversaciones`, `mensajes` y `oportunidades`, con claves foráneas,
+  validaciones y políticas RLS de demostración (sin login todavía, sin borrado por API).
+- Conexión en el código: `src/services/supabaseClient.ts` (cliente) y
+  `src/services/supabaseRepository.ts` (traducción filas ↔ modelos y operaciones).
+  `useCRMStore` carga desde la nube si hay configuración; si está vacía, siembra
+  automáticamente los datos demo **una sola vez en la nube**.
+- Configuración local: copia `.env.example` como `.env.local` y pega ahí la
+  **URL** y la **clave anon/publishable** de tu proyecto (Settings → API en el panel
+  de Supabase). Nunca uses la clave `service_role` en el frontend.
+- Sin `.env.local` (o sin conexión), la app arranca en modo respaldo LocalStorage
+  y la interfaz lo indica en la insignia superior.
+
+### Conectar la nube con la CLI (una sola vez)
+
+```powershell
+# 1) Iniciar sesión (se abre el navegador; hazlo en TU terminal interactiva)
+& "C:\Users\yoga\AppData\Local\Temp\opencode\bin\supabase.exe" login
+#    (si instalas la CLI con Scoop/npm en el PATH basta: supabase login)
+
+# 2) Crear el proyecto (sustituye el id de tu organización; sale con `supabase organizations list`)
+& "...\supabase.exe" projects create nexo-crm --org-id TU-ORG-ID --region us-east-1
+
+# 3) Vincular este repo y aplicar el esquema
+& "...\supabase.exe" link --project-ref TU-PROYECTO-REF
+& "...\supabase.exe" db push
+
+# 4) Valores para .env.local (URL y clave anon/publishable del proyecto)
+& "...\supabase.exe" projects api-keys --project-ref TU-PROYECTO-REF
+```
+
+Después, al publicar en GitHub Pages hay que compilar **con** esas variables para
+que queden incrustadas en el build estático:
+
+```powershell
+$env:VITE_SUPABASE_URL = "https://TU-PROYECTO.supabase.co"
+$env:VITE_SUPABASE_ANON_KEY = "tu-clave-anon-o-publishable"
+npm.cmd run build
+npx.cmd --yes gh-pages -d dist -b gh-pages
+```
+
+> ⚠️ **Seguridad (demo):** mientras no haya login de usuarios, las políticas RLS
+> permiten leer/crear/actualizar datos demo a cualquiera que tenga la clave pública.
+> Sirve para aprender; para datos reales hay que activar autenticación y restringir
+> las políticas a cada usuario.
+
 ## ¿Dónde se guardan los datos? ¿Cómo conservarlos y consultarlos?
 
 - En el **LocalStorage de tu navegador**, bajo la clave `nexo-crm:v1`.
@@ -186,7 +236,8 @@ npm.cmd run preview   # Sirve la versión compilada para revisarla tal cual sald
 
 ## Limitaciones de esta fase (a propósito)
 
-- **Sin backend ni base de datos real:** los datos viven solo en este navegador.
+- **Datos demo compartidos sin login:** con Supabase conectado todos los visitantes
+  ven los mismos datos ficticios; sin conexión, cada navegador usa su LocalStorage.
 - **Canales simulados:** WhatsApp/Instagram/Facebook/Telegram/correo no se conectan a nada.
 - **Sin autenticación:** cualquiera con acceso a este navegador ve los datos.
 - **Sin borrar registros** (contactos/conversaciones/oportunidades): fuera del alcance de esta fase.
@@ -194,7 +245,8 @@ npm.cmd run preview   # Sirve la versión compilada para revisarla tal cual sald
 
 ## ¿Qué se agregará en fases posteriores?
 
-- Base de datos real (p. ej. Supabase) sustituyendo el servicio de LocalStorage.
+- Autenticación de usuarios y políticas RLS por usuario sobre Supabase (la base
+  ya es Supabase; hoy usa políticas demo para usuarios anónimos).
 - Integraciones reales de mensajería (WhatsApp, Instagram, Facebook, Telegram, correo).
 - Automatizaciones con n8n y agentes de IA y autenticación de usuarios — **nada de
   esto existe aún** y la interfaz actual tampoco finge que exista.

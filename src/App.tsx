@@ -48,6 +48,22 @@ export default function App() {
     setVista('contactos');
   };
 
+  if (store.cargando || !db) {
+    return (
+      <div className="loading-screen">
+        <span className="brand-mark brand-mark-lg" aria-hidden="true">N</span>
+        <h1>Nexo CRM</h1>
+        <p>Cargando datos…</p>
+        <p className="muted small">
+          {store.modo === 'supabase'
+            ? 'Conectando con Supabase.'
+            : 'Leyendo el almacenamiento local de este navegador.'}
+        </p>
+      </div>
+    );
+  }
+
+  const esSupabase = store.modo === 'supabase';
   const abiertas = db.conversaciones.filter((c) => c.estado === 'abierta').length;
 
   return (
@@ -57,7 +73,7 @@ export default function App() {
           <span className="brand-mark" aria-hidden="true">N</span>
           <div>
             <strong>Nexo CRM</strong>
-            <span className="brand-sub">Fase 011 · Local</span>
+            <span className="brand-sub">Fase 011 · {esSupabase ? 'Supabase' : 'Local'}</span>
           </div>
         </div>
 
@@ -81,9 +97,11 @@ export default function App() {
 
         <p className="sidebar-demo">
           <span className="demo-dot" aria-hidden="true" />
-          Modo demostración local
+          {esSupabase ? 'Base de datos en Supabase (demo)' : 'Modo demostración local'}
           <br />
-          Datos guardados solo en este navegador.
+          {esSupabase
+            ? 'Los cambios se guardan en la nube y se comparten entre navegadores.'
+            : 'Datos guardados solo en este navegador.'}
         </p>
       </aside>
 
@@ -93,8 +111,15 @@ export default function App() {
             <h1>{TITULOS[vista].titulo}</h1>
             <p>{TITULOS[vista].subtitulo}</p>
           </div>
-          <span className="demo-pill" title="Esta versión no se conecta a ningún servicio externo">
-            ● DEMO LOCAL · Sin conexión externa
+          <span
+            className="demo-pill"
+            title={
+              esSupabase
+                ? 'Datos guardados en Supabase. Los canales de mensajería siguen siendo simulados.'
+                : 'Esta versión no se conecta a ningún servicio externo; usa LocalStorage.'
+            }
+          >
+            {esSupabase ? '● SUPABASE · Demo en la nube' : '● DEMO LOCAL · LocalStorage'}
           </span>
         </header>
 
@@ -140,7 +165,8 @@ export default function App() {
         </main>
 
         <footer className="footer">
-          Nexo CRM · Fase 011 — React + TypeScript + Vite + LocalStorage · Datos ficticios de demostración.
+          Nexo CRM · Fase 011 — React + TypeScript + Vite + {esSupabase ? 'Supabase (PostgreSQL)' : 'LocalStorage'}
+          {' · '}Datos ficticios de demostración · Canales de mensajería simulados.
         </footer>
       </div>
 
