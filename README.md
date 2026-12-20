@@ -3,7 +3,12 @@
 ## Versión publicada
 
 - **Código (repositorio público):** https://github.com/carusso-1/nexo-crm
+- **Aplicación en vivo (Vercel, producción):** https://nexo-crm-woad.vercel.app/
 - **Aplicación en vivo (GitHub Pages):** https://carusso-1.github.io/nexo-crm/
+
+El proyecto de Vercel está conectado al repositorio: cada push a `main` despliega
+automáticamente. Sus variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`
+(Production + Preview) ya están configuradas en Vercel.
 
 > La versión publicada es la misma app estática compilada (rama `gh-pages` del repo).
 > Cuando se compila con las variables de Supabase, **local y publicado comparten la
