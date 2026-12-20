@@ -182,12 +182,14 @@ npm.cmd run preview   # Sirve la versión compilada para revisarla tal cual sald
 & "C:\Users\yoga\AppData\Local\Temp\opencode\bin\supabase.exe" login
 #    (si instalas la CLI con Scoop/npm en el PATH basta: supabase login)
 
-# 2) Crear el proyecto (sustituye el id de tu organización; sale con `supabase organizations list`)
-& "...\supabase.exe" projects create nexo-crm --org-id TU-ORG-ID --region us-east-1
+# 2) Crear la organización (si no tienes ninguna: `supabase orgs list`) y el proyecto
+& "...\supabase.exe" orgs create "Nexo CRM"
+& "...\supabase.exe" projects create nexo-crm --org-id TU-ORG-ID --db-password TU-PASSWORD --region us-east-1
 
-# 3) Vincular este repo y aplicar el esquema
+# 3) Vincular este repo y aplicar el esquema EN LA NUBE
+#    (en la CLI v3, `db push` sin --remote apunta al stack local de Docker)
 & "...\supabase.exe" link --project-ref TU-PROYECTO-REF
-& "...\supabase.exe" db push
+& "...\supabase.exe" db push --remote
 
 # 4) Valores para .env.local (URL y clave anon/publishable del proyecto)
 & "...\supabase.exe" projects api-keys --project-ref TU-PROYECTO-REF
