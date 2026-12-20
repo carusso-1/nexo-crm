@@ -1,0 +1,192 @@
+# Nexo CRM — Fase 011 (versión local funcional)
+
+## ¿Qué es este proyecto?
+
+**Nexo CRM** es una aplicación web tipo CRM (Customer Relationship Management) construida
+desde cero en su primera versión funcional. Ayuda a una empresa ficticia a centralizar:
+
+- sus **contactos** (clientes y prospectos),
+- sus **conversaciones** simuladas de WhatsApp, Instagram, Facebook, Telegram y correo,
+- sus **oportunidades comerciales** (pipeline de ventas),
+- y a ver el **estado general del negocio** en un panel.
+
+Todo funciona **en local, en tu navegador, sin servidores externos y sin cuentas**.
+En esta fase los datos son ficticios y se guardan con LocalStorage.
+
+> **Aviso permanente de la interfaz:** “Modo demostración local”. Ningún mensaje se envía
+> a plataformas reales y ningún botón finge conectarse a servicios externos.
+
+## ¿Qué problema resuelve?
+
+Sin un CRM, la información de clientes queda dispersa entre chats, correos y notas sueltas.
+Nexo CRM muestra, en un solo lugar y con datos siempre actualizados:
+
+- quiénes son tus contactos y cómo llegaron a ti,
+- qué conversaciones tienes abiertas, pendientes o resueltas (y con qué prioridad),
+- qué oportunidades comerciales existen, en qué etapa están y cuánto valen en conjunto.
+
+Los indicadores del panel **no son números escritos a mano**: se calculan en vivo desde
+los datos guardados. Si registras un contacto, respondes una conversación o mueves una
+oportunidad, el panel cambia al instante.
+
+## Tecnologías utilizadas
+
+| Tecnología | Para qué sirve aquí |
+|---|---|
+| **React 19** | Construir la interfaz por componentes |
+| **TypeScript 5** | Modelos de datos tipados (`Contact`, `Conversation`, `Message`, `Opportunity`) |
+| **Vite 6** | Levantar el servidor de desarrollo y compilar la app |
+| **CSS puro** | Diseño responsive (menú lateral, tarjetas, tablas, tablero) sin librerías extra |
+| **LocalStorage** | Guardar los datos en el navegador entre visitas |
+
+No se usan librerías de UI ni de estado: a propósito, para mantener el proyecto simple
+y fácil de estudiar en esta fase.
+
+## ¿Cómo está organizado?
+
+```
+nexo-crm/
+├── index.html                 # Página que carga la app (título en español)
+├── package.json               # Dependencias y comandos (dev / build / preview)
+├── vite.config.ts
+├── tsconfig.json
+└── src/
+    ├── main.tsx               # Punto de entrada: monta React
+    ├── App.tsx                # Layout: menú lateral, encabezado, toast y navegación
+    ├── styles.css             # Todos los estilos (una sola hoja, responsive)
+    ├── types/
+    │   └── models.ts          # LOS MODELOS: Contact, Conversation, Message, Opportunity
+    ├── data/
+    │   └── seed.ts            # Datos ficticios iniciales (12 / 10 / 8), solo la 1ª vez
+    ├── services/
+    │   └── storage.ts         # ÚNICO lugar que toca LocalStorage (cargar/guardar/respaldo)
+    ├── hooks/
+    │   └── useCRMStore.ts     # Estado global + acciones (crear/editar/responder/mover…)
+    ├── components/
+    │   ├── ui.tsx             # Avatar, Badge, etiquetas, campos de formulario…
+    │   └── Modal.tsx          # Ventana emergente reutilizable
+    ├── modules/
+    │   ├── Dashboard.tsx      # Módulo 1: indicadores calculados + recientes + pipeline
+    │   ├── Contacts.tsx       # Módulo 2: CRUD de contactos, búsqueda y filtros
+    │   ├── Conversations.tsx  # Módulo 3: bandeja (lista / mensajes / contacto)
+    │   └── Pipeline.tsx       # Módulo 4: tablero de 5 etapas
+    └── utils/
+        └── helpers.ts         # ids, fechas y formato de moneda MXN
+```
+
+**Idea clave de arquitectura:** la interfaz **nunca** toca LocalStorage directamente.
+Todo pasa por `useCRMStore`, que usa el servicio `storage.ts`. El día de mañana se puede
+reemplazar ese servicio por una base de datos real (Supabase, una API propia, etc.)
+sin reescribir los módulos.
+
+### Relaciones entre datos (por `id`, sin duplicar)
+
+- Un **contacto** puede tener muchas **conversaciones** y muchas **oportunidades**
+  (`contactoId`).
+- Una **conversación** tiene muchos **mensajes** (viven dentro de la conversación).
+
+## Los cuatro módulos
+
+### 1. Panel general (Dashboard)
+Contactos totales, conversaciones abiertas/pendientes/resueltas, oportunidades activas,
+su valor estimado total (MXN), las 5 conversaciones más recientes y un resumen visual
+del pipeline por etapa. Todo calculado desde los datos reales del estado.
+
+### 2. Contactos
+Registrar, ver detalle, editar, buscar por nombre/correo/empresa y filtrar por canal de
+origen. Valida campos obligatorios, formato de correo y correos duplicados. El detalle
+muestra sus conversaciones y oportunidades asociadas (con botones para saltar a esos módulos).
+
+### 3. Bandeja de conversaciones
+Tres zonas: lista · historial de mensajes · datos del contacto. Buscar, filtrar por estado
+y canal, cambiar estado (abierta/pendiente/resuelta) y prioridad, escribir respuestas
+simuladas (quedan guardadas con fecha y hora) y crear conversaciones nuevas asociadas a
+un contacto existente.
+
+### 4. Pipeline comercial
+Tablero de 5 columnas: Nuevo prospecto → Contactado → En negociación → Ganado → Perdido.
+Crear y editar oportunidades, y cambiar de etapa desde cada tarjeta con un selector.
+Cada cambio actualiza el tablero y el Dashboard al instante.
+
+## Cómo iniciar la aplicación
+
+### Requisitos
+- **Node.js LTS** instalado (incluye `npm`). Verifícalo abriendo una terminal:
+  ```
+  node -v
+  npm -v
+  ```
+  Si Windows responde “no se reconoce…”, instálalo desde
+  [nodejs.org](https://nodejs.org/) (versión LTS, instalador por defecto) o con:
+  ```
+  winget install --id OpenJS.NodeJS.LTS --exact --source winget
+  ```
+  Después **cierra y vuelve a abrir** la terminal para que reconozca los comandos.
+
+### Pasos (primera vez)
+Desde la carpeta del proyecto (`CRM_20dic26`), en PowerShell:
+
+```powershell
+npm.cmd install
+npm.cmd run dev
+```
+
+> **Si PowerShell dice que no puede cargar `npm.ps1`:** es la política de ejecución
+> de scripts de Windows. Tienes dos opciones:
+> 1. Usar `npm.cmd` como arriba (funciona igual), o
+> 2. Ejecutar una sola vez: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+>    y volver a usar `npm` normal.
+> En **CMD** (símbolo del sistema) `npm install` y `npm run dev` funcionan sin ese aviso.
+
+### Dirección para abrir en el navegador
+Al ejecutar `npm run dev`, Vite muestra una dirección como **http://localhost:5173/**.
+Ábrela en tu navegador (Chrome, Edge, Firefox…). Para detener el servidor: `Ctrl + C`
+en la terminal donde lo lanzaste.
+
+### Otros comandos útiles
+```powershell
+npm.cmd run build     # Compila la versión final en la carpeta dist/ (comprueba errores)
+npm.cmd run preview   # Sirve la versión compilada para revisarla tal cual saldría
+```
+
+## ¿Dónde se guardan los datos? ¿Cómo conservarlos y consultarlos?
+
+- En el **LocalStorage de tu navegador**, bajo la clave `nexo-crm:v1`.
+- Los datos de demostración (12 contactos, 10 conversaciones, 8 oportunidades) se cargan
+  **solo la primera vez**. Al recargar, se usan **tus** cambios, nunca se reemplazan por la demo.
+- Cambios que persisten: contactos creados/editados, conversaciones nuevas, mensajes
+  simulados, estados/prioridades y oportunidades (incluidos sus movimientos de etapa).
+- Los datos son **por navegador y por equipo**: no se sincronizan entre dispositivos.
+- Para “empezar de cero” con la demo: borra el LocalStorage de este sitio
+  (DevTools → Application → Local Storage → `nexo-crm:v1`) o llama `restablecerDemo()`
+  de `src/services/storage.ts` desde la consola.
+- Si los datos guardados alguna vez se dañan, la app **no los borra en silencio**:
+  guarda una copia (`nexo-crm:v1:corrupto-<fecha>`) y te avisa en pantalla.
+
+## ¿Cómo comprobar que funciona? (pruebas manuales de 2 minutos)
+
+1. Abre **http://localhost:5173/** → ves el Panel con 12 contactos, 4 abiertas,
+   4 pendientes, 2 resueltas, 6 oportunidades activas y su valor estimado.
+2. En **Contactos**, registra uno nuevo (prueba un correo repetido: debe dar error).
+   Vuelve al Panel: el total subió a 13.
+3. En **Conversaciones**, abre una, cambia su estado a “Resuelta” y escribe una respuesta
+   simulada. Recarga la página (F5): todo sigue igual y el Panel ya cuenta una resuelta más.
+4. En **Pipeline**, mueve una oportunidad de “Nuevo prospecto” a “Ganado”.
+   El Panel actualiza al instante las oportunidades activas y el valor estimado.
+5. Ejecuta `npm.cmd run build`: debe terminar con “✓ built” sin errores.
+
+## Limitaciones de esta fase (a propósito)
+
+- **Sin backend ni base de datos real:** los datos viven solo en este navegador.
+- **Canales simulados:** WhatsApp/Instagram/Facebook/Telegram/correo no se conectan a nada.
+- **Sin autenticación:** cualquiera con acceso a este navegador ve los datos.
+- **Sin borrar registros** (contactos/conversaciones/oportunidades): fuera del alcance de esta fase.
+- Una sola moneda (MXN) y sin reportes exportables.
+
+## ¿Qué se agregará en fases posteriores?
+
+- Base de datos real (p. ej. Supabase) sustituyendo el servicio de LocalStorage.
+- Integraciones reales de mensajería (WhatsApp, Instagram, Facebook, Telegram, correo).
+- Automatizaciones con n8n y agentes de IA, autenticación de usuarios,
+  despliegue en Vercel y publicación en GitHub — **ninguno de estos existe aún** y
+  la interfaz actual tampoco finge que existan.

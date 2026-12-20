@@ -1,0 +1,158 @@
+import { useState } from 'react';
+import { useCRMStore } from './hooks/useCRMStore';
+import { Dashboard, type Vista } from './modules/Dashboard';
+import { Contacts } from './modules/Contacts';
+import { Conversations } from './modules/Conversations';
+import { Pipeline } from './modules/Pipeline';
+
+const MENU: { vista: Vista; etiqueta: string; icono: string }[] = [
+  { vista: 'dashboard', etiqueta: 'Panel general', icono: '▦' },
+  { vista: 'contactos', etiqueta: 'Contactos', icono: '◉' },
+  { vista: 'conversaciones', etiqueta: 'Conversaciones', icono: '✉' },
+  { vista: 'pipeline', etiqueta: 'Pipeline comercial', icono: '▤' },
+];
+
+const TITULOS: Record<Vista, { titulo: string; subtitulo: string }> = {
+  dashboard: {
+    titulo: 'Panel general',
+    subtitulo: 'Estado del negocio calculado con los datos guardados en este navegador.',
+  },
+  contactos: {
+    titulo: 'Contactos',
+    subtitulo: 'Registra, busca, filtra y consulta clientes y prospectos.',
+  },
+  conversaciones: {
+    titulo: 'Bandeja de conversaciones',
+    subtitulo: 'Conversaciones simuladas de WhatsApp, Instagram, Facebook, Telegram y correo.',
+  },
+  pipeline: {
+    titulo: 'Pipeline comercial',
+    subtitulo: 'Sigue cada oportunidad desde el primer contacto hasta el cierre.',
+  },
+};
+
+export default function App() {
+  const store = useCRMStore();
+  const { db } = store;
+  const [vista, setVista] = useState<Vista>('dashboard');
+  const [focusContactoId, setFocusContactoId] = useState<string | null>(null);
+  const [focusConversacionId, setFocusConversacionId] = useState<string | null>(null);
+
+  const irAConversacion = (id: string) => {
+    setFocusConversacionId(id);
+    setVista('conversaciones');
+  };
+
+  const irAContacto = (id: string) => {
+    setFocusContactoId(id);
+    setVista('contactos');
+  };
+
+  const abiertas = db.conversaciones.filter((c) => c.estado === 'abierta').length;
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">N</span>
+          <div>
+            <strong>Nexo CRM</strong>
+            <span className="brand-sub">Fase 011 · Local</span>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav" aria-label="Módulos del CRM">
+          {MENU.map((item) => (
+            <button
+              key={item.vista}
+              type="button"
+              className={`nav-item${vista === item.vista ? ' nav-item-active' : ''}`}
+              onClick={() => setVista(item.vista)}
+              aria-current={vista === item.vista ? 'page' : undefined}
+            >
+              <span className="nav-icon" aria-hidden="true">{item.icono}</span>
+              <span className="nav-label">{item.etiqueta}</span>
+              {item.vista === 'conversaciones' && abiertas > 0 && (
+                <span className="nav-count" aria-label={`${abiertas} abiertas`}>{abiertas}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <p className="sidebar-demo">
+          <span className="demo-dot" aria-hidden="true" />
+          Modo demostración local
+          <br />
+          Datos guardados solo en este navegador.
+        </p>
+      </aside>
+
+      <div className="main-col">
+        <header className="topbar">
+          <div>
+            <h1>{TITULOS[vista].titulo}</h1>
+            <p>{TITULOS[vista].subtitulo}</p>
+          </div>
+          <span className="demo-pill" title="Esta versión no se conecta a ningún servicio externo">
+            ● DEMO LOCAL · Sin conexión externa
+          </span>
+        </header>
+
+        {store.advertencia && (
+          <div className="alert alert-warning" role="alert">
+            {store.advertencia}
+          </div>
+        )}
+
+        <main className="content">
+          {vista === 'dashboard' && (
+            <Dashboard db={db} onAbrirConversacion={irAConversacion} onIrA={setVista} />
+          )}
+          {vista === 'contactos' && (
+            <Contacts
+              db={db}
+              focusContactoId={focusContactoId}
+              onCrear={store.crearContacto}
+              onActualizar={store.actualizarContacto}
+              onVerificarDuplicado={store.correoDuplicado}
+              onAbrirConversacion={irAConversacion}
+              onIrAPipeline={() => setVista('pipeline')}
+            />
+          )}
+          {vista === 'conversaciones' && (
+            <Conversations
+              db={db}
+              focusConversacionId={focusConversacionId}
+              onAgregarMensaje={store.agregarMensaje}
+              onActualizarConversacion={store.actualizarConversacion}
+              onCrearConversacion={store.crearConversacion}
+              onVerContacto={irAContacto}
+            />
+          )}
+          {vista === 'pipeline' && (
+            <Pipeline
+              db={db}
+              onCrear={store.crearOportunidad}
+              onActualizar={store.actualizarOportunidad}
+              onCambiarEtapa={store.cambiarEtapaOportunidad}
+            />
+          )}
+        </main>
+
+        <footer className="footer">
+          Nexo CRM · Fase 011 — React + TypeScript + Vite + LocalStorage · Datos ficticios de demostración.
+        </footer>
+      </div>
+
+      {store.toast && (
+        <div
+          className={`toast toast-${store.toast.tipo}`}
+          role={store.toast.tipo === 'error' ? 'alert' : 'status'}
+        >
+          <span>{store.toast.texto}</span>
+          <button type="button" className="toast-close" onClick={store.cerrarToast} aria-label="Cerrar aviso">×</button>
+        </div>
+      )}
+    </div>
+  );
+}
