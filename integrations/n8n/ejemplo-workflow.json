@@ -1,0 +1,55 @@
+{
+  "name": "Nexo CRM — Eventos (ejemplo)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "crm-eventos",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "nexo-webhook-1",
+      "name": "Webhook Nexo CRM",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://nexo-crm-woad.vercel.app/api/v1/metrics",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeader",
+        "options": { "timeout": 10000 }
+      },
+      "id": "nexo-http-2",
+      "name": "Consultar métricas del CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PON_AQUI_ID_DE_TU_CREDENCIAL",
+          "name": "Nexo CRM API Key"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Nexo CRM": {
+      "main": [
+        [
+          {
+            "node": "Consultar métricas del CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

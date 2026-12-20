@@ -123,6 +123,73 @@ Tablero de 5 columnas: Nuevo prospecto → Contactado → En negociación → Ga
 Crear y editar oportunidades, y cambiar de etapa desde cada tarjeta con un selector.
 Cada cambio actualiza el tablero y el Dashboard al instante.
 
+## Integraciones, API, MCP y Chatbot IA
+
+Nexo CRM incluye dos secciones nuevas en el menú (**Integraciones** y **Chatbot IA**)
+y una capa de servidor en `api/` (funciones serverless de Vercel). Las credenciales
+**nunca** van en el frontend: se configuran como variables de entorno en Vercel.
+El detalle completo (inventario de variables) está en `.env.example`.
+
+### Canales de mensajería (`api/webhooks/*` + `api/channels/send`)
+
+| Canal | Entrada (webhook) | Salida | Credenciales en Vercel |
+|---|---|---|---|
+| WhatsApp | `POST /api/webhooks/whatsapp` (firma Meta) | Cloud API al responder en la bandeja | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` |
+| Facebook | `POST /api/webhooks/facebook` | Send API | `META_PAGE_TOKEN`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` |
+| Instagram | `POST /api/webhooks/instagram` | Send API (ventana 24 h) | `META_PAGE_TOKEN`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` |
+| Telegram | `POST /api/webhooks/telegram` (cabecera secreta) | Bot API `sendMessage` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` |
+| Página web | `POST /api/webhooks/web` (público, con límite) | Visible en la bandeja/widget | Ninguna (widget en `public/widget.js`) |
+| n8n | `POST /api/webhooks/n8n` (secreto compartido) | Eventos firmados a `N8N_WEBHOOK_URL` | `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET` |
+
+- Cada mensaje entrante **crea o reutiliza el contacto** (tabla `identidades_externas`
+  vincula el ID de la plataforma con el contacto) y su conversación del canal.
+- Al responder desde la bandeja, la app intenta además enviar el mensaje a la
+  plataforma (`/api/channels/send`); si el canal no está configurado, no pasa nada malo.
+- La pantalla **Integraciones** muestra el estado (consulta `/api/integrations/status`,
+  solo booleanos), la URL del webhook para copiar y los pasos de cada proveedor.
+- Sin credenciales los endpoints responden `503` a propósito (fail-closed) y la
+  sección lo marca como «Pendiente de credenciales».
+
+### n8n (listo para usar)
+
+- **Salida:** eventos `contacto.creado`, `conversacion.creada/actualizada`,
+  `mensaje.recibido`, `mensaje.enviado`, `oportunidad.creada/actualizada`
+  con cabecera `X-CRM-Signature: sha256=<HMAC>` usando `N8N_WEBHOOK_SECRET`.
+- **Entrada:** `POST /api/webhooks/n8n` con `X-CRM-Webhook-Secret` y
+  `{ "accion": "registrar_mensaje|crear_contacto|cambiar_estado|crear_oportunidad|cambiar_etapa", ... }`.
+- Plantilla importable de ejemplo: `integrations/n8n/ejemplo-workflow.json`.
+
+### Agentes de IA y Chatbot interno (`api/chat.ts`)
+
+- Proveedores soportados: **OpenAI** (`OPENAI_API_KEY`), **Anthropic Claude**
+  (`ANTHROPIC_API_KEY`) y **Meta/Llama** (`META_API_KEY`), con modelo configurable.
+- El chatbot está **acotado al CRM**: el servidor arma el contexto solo con datos
+  reales de Supabase y el prompt prohíbe responder fuera de eso («No lo tengo en el CRM»).
+- Sin ninguna clave de IA, entra el *generador local*: responde lo mismo leyendo la base.
+- En GitHub Pages o desarrollo sin servidor, el panel usa el mismo generador local
+  del lado del cliente contra los datos en memoria.
+
+### MCP y API REST (con clave Bearer)
+
+- **MCP remoto:** `POST /api/mcp` (JSON-RPC: `initialize`, `tools/list`, `tools/call`, recursos).
+  Herramientas `crm_resumen`, `crm_buscar_contactos`, `crm_crear_contacto`, … (12 en total).
+- **MCP local (stdio):** `npm run mcp` ejecuta `mcp-server/server.mjs`, puente para
+  Claude Desktop/Code. Configuración de ejemplo en `mcp-server/EXAMPLE.mcp.json`.
+- **API REST:** `/api/v1/health` (pública) y CRUD completo de contactos,
+  conversaciones (con mensajes) y oportunidades en `/api/v1/contactos`,
+  `/api/v1/conversaciones`, `/api/v1/oportunidades`, `/api/v1/metrics`.
+- **Autenticación:** `Authorization: Bearer <CRM_API_KEY>` en todo salvo `health`.
+  `CRM_API_KEY` la defines tú en Vercel (nunca en código ni en este chat);
+  sin ella, API y MCP responden `503` (cerrados por defecto, a propósito).
+- Pruebas locales del servidor: `npm.cmd run test:api` (compila `api/` y ejecuta
+  la suite contra tu Supabase; crea un contacto y una conversación de prueba identificables).
+
+> ⚠️ **Seguridad:** la clave publishable es pública por diseño; `CRM_API_KEY` y las
+> claves de proveedores/Meta/OpenAI/Anthropic son **secretos de servidor**.
+> `SUPABASE_SERVICE_ROLE_KEY` (opcional) salta RLS y tampoco debe salir del servidor.
+> Hoy el CRM sigue sin login de usuarios: en producción real hay que proteger
+> `/api/channels/send` y el chatbot con autenticación y endurecer las políticas RLS.
+
 ## Cómo iniciar la aplicación
 
 ### Requisitos
@@ -254,7 +321,9 @@ npx.cmd --yes gh-pages -d dist -b gh-pages
 
 - Autenticación de usuarios y políticas RLS por usuario sobre Supabase (la base
   ya es Supabase; hoy usa políticas demo para usuarios anónimos).
-- Integraciones reales de mensajería (WhatsApp, Instagram, Facebook, Telegram, correo).
+- Credenciales de producción de WhatsApp/Facebook/Instagram/Telegram y correo real
+  transaccional (los endpoints y la UI ya están construidos; falta cargar las claves
+  de tus apps de Meta/Telegram en Vercel y, para correo, un proveedor SMTP/Resend).
 - Automatizaciones con n8n y agentes de IA y autenticación de usuarios — **nada de
   esto existe aún** y la interfaz actual tampoco finge que exista.
 

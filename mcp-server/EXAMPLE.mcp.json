@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "nexo-crm": {
+      "command": "node",
+      "args": ["mcp-server/server.mjs"],
+      "env": {
+        "CRM_MCP_URL": "https://nexo-crm-woad.vercel.app/api/mcp",
+        "CRM_API_KEY": "PON_AQUI_TU_CRM_API_KEY"
+      }
+    }
+  }
+}

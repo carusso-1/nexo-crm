@@ -11,7 +11,13 @@ import {
   ultimoMensajeText,
 } from '../utils/helpers';
 
-export type Vista = 'dashboard' | 'contactos' | 'conversaciones' | 'pipeline';
+export type Vista =
+  | 'dashboard'
+  | 'contactos'
+  | 'conversaciones'
+  | 'pipeline'
+  | 'integraciones'
+  | 'chatbot';
 
 function TarjetaIndicador({
   titulo,

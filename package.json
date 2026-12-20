@@ -7,14 +7,20 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "server:build": "tsc -p tsconfig.server.json && node scripts/prepare-dist-server.cjs",
+    "server:typecheck": "tsc -p tsconfig.server.json --noEmit",
+    "test:api": "npm run server:build && node scripts/test-api.cjs",
+    "mcp": "node mcp-server/server.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@supabase/supabase-js": "^2.120.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.4.1",

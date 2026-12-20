@@ -4,12 +4,16 @@ import { Dashboard, type Vista } from './modules/Dashboard';
 import { Contacts } from './modules/Contacts';
 import { Conversations } from './modules/Conversations';
 import { Pipeline } from './modules/Pipeline';
+import { Integrations } from './modules/Integrations';
+import { Chatbot } from './modules/Chatbot';
 
 const MENU: { vista: Vista; etiqueta: string; icono: string }[] = [
   { vista: 'dashboard', etiqueta: 'Panel general', icono: '▦' },
   { vista: 'contactos', etiqueta: 'Contactos', icono: '◉' },
   { vista: 'conversaciones', etiqueta: 'Conversaciones', icono: '✉' },
   { vista: 'pipeline', etiqueta: 'Pipeline comercial', icono: '▤' },
+  { vista: 'integraciones', etiqueta: 'Integraciones', icono: '⇄' },
+  { vista: 'chatbot', etiqueta: 'Chatbot IA', icono: '✦' },
 ];
 
 const TITULOS: Record<Vista, { titulo: string; subtitulo: string }> = {
@@ -29,12 +33,24 @@ const TITULOS: Record<Vista, { titulo: string; subtitulo: string }> = {
     titulo: 'Pipeline comercial',
     subtitulo: 'Sigue cada oportunidad desde el primer contacto hasta el cierre.',
   },
+  integraciones: {
+    titulo: 'Integraciones',
+    subtitulo: 'Canales de mensajería, agentes de IA, MCP y API. Las credenciales viven solo en el servidor.',
+  },
+  chatbot: {
+    titulo: 'Chatbot IA',
+    subtitulo: 'Asistente que solo responde con los datos guardados en este CRM.',
+  },
 };
 
 export default function App() {
   const store = useCRMStore();
   const { db } = store;
-  const [vista, setVista] = useState<Vista>('dashboard');
+  const [vista, setVista] = useState<Vista>(() => {
+    // El widget web abre el CRM con ?vista=chatbot incrustado.
+    const inicial = new URLSearchParams(window.location.search).get('vista');
+    return inicial === 'chatbot' || inicial === 'integraciones' ? inicial : 'dashboard';
+  });
   const [focusContactoId, setFocusContactoId] = useState<string | null>(null);
   const [focusConversacionId, setFocusConversacionId] = useState<string | null>(null);
 
@@ -162,6 +178,10 @@ export default function App() {
               onCambiarEtapa={store.cambiarEtapaOportunidad}
             />
           )}
+          {vista === 'integraciones' && (
+            <Integrations onIrChatbot={() => setVista('chatbot')} />
+          )}
+          {vista === 'chatbot' && <Chatbot db={db} />}
         </main>
 
         <footer className="footer">

@@ -1,0 +1,143 @@
+import { obtenerConversacion } from '../_lib/crmServer';
+import {
+  aplicarCors,
+  leerJson,
+  limiteAlcanzado,
+  sendJson,
+  type ApiRequest,
+  type ApiResponse,
+} from '../_lib/http';
+import { despacharEventoN8n } from '../_lib/n8n';
+import { clienteServidor } from '../_lib/supabaseServer';
+
+/**
+ * POST /api/channels/send { conversacionId, texto }
+ * Envío SALIENTE hacia la plataforma del canal (WhatsApp, Telegram,
+ * Facebook, Instagram). El mensaje ya quedó guardado en el CRM por la UI;
+ * este endpoint solo intenta entregarlo en la plataforma externa.
+ *
+ * Guard demo: exige Origin de nuestros dominios (la UI no tiene login todavía).
+ * En producción real este endpoint debe exigir sesión/autenticación de usuario.
+ */
+const ORIGENES_PERMITIDOS = ['vercel.app', 'github.io', 'localhost', '127.0.0.1'];
+
+async function enviarWhatsApp(idExterno: string, texto: string): Promise<boolean> {
+  const token = process.env.WHATSAPP_TOKEN;
+  const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  if (!token || !phoneId) return false;
+  const resp = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: idExterno,
+      type: 'text',
+      text: { body: texto },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  return resp.ok;
+}
+
+async function enviarMeta(idExterno: string, texto: string): Promise<boolean> {
+  const token = process.env.META_PAGE_TOKEN;
+  if (!token) return false;
+  const resp = await fetch('https://graph.facebook.com/v21.0/me/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      recipient: { id: idExterno },
+      messaging_type: 'RESPONSE',
+      message: { text: texto },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  return resp.ok;
+}
+
+async function enviarTelegram(idExterno: string, texto: string): Promise<boolean> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return false;
+  const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: idExterno, text: texto }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  return resp.ok;
+}
+
+export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
+  if (aplicarCors(req, res)) return;
+  if (req.method !== 'POST') {
+    sendJson(res, 405, { error: 'Método no permitido.' });
+    return;
+  }
+  const origen = req.headers?.origin || '';
+  let hostOrigen = '';
+  try { hostOrigen = new URL(origen).hostname; } catch { hostOrigen = ''; }
+  if (!ORIGENES_PERMITIDOS.some((h) => hostOrigen === h || hostOrigen.endsWith(`.${h}`))) {
+    sendJson(res, 403, { error: 'Origen no permitido para el envío desde el CRM (demo sin login).' });
+    return;
+  }
+  if (limiteAlcanzado(req, 'channels-send', 60)) {
+    sendJson(res, 429, { error: 'Demasiados envíos seguidos.' });
+    return;
+  }
+
+  try {
+    const body = await leerJson<{ conversacionId?: unknown; texto?: unknown }>(req);
+    const conversacionId = typeof body.conversacionId === 'string' ? body.conversacionId : '';
+    const texto = typeof body.texto === 'string' ? body.texto.trim() : '';
+    if (!conversacionId || !texto) {
+      sendJson(res, 400, { error: 'conversacionId y texto son obligatorios.' });
+      return;
+    }
+
+    const conversacion = await obtenerConversacion(conversacionId);
+    if (!conversacion) {
+      sendJson(res, 404, { error: 'Conversación no encontrada.' });
+      return;
+    }
+    const canal = conversacion.canal;
+
+    if (canal === 'Correo electrónico' || canal === 'Página web') {
+      sendJson(res, 200, {
+        ok: true, enviado: false, canal,
+        motivo: canal === 'Página web'
+          ? 'Canal web: la respuesta queda en el CRM y el widget la muestra al visitante.'
+          : 'El correo real requiere un proveedor SMTP/Resend configurado (no incluido en la demo).',
+      });
+      return;
+    }
+
+    const db = clienteServidor();
+    const { data } = await db.from('identidades_externas').select('id_externo')
+      .eq('proveedor', canal).eq('contacto_id', conversacion.contactoId).maybeSingle();
+    const idExterno = (data as { id_externo?: string } | null)?.id_externo;
+    if (!idExterno) {
+      sendJson(res, 200, {
+        ok: true, enviado: false, canal,
+        motivo: 'Este contacto no tiene una identidad externa vinculada en este canal.',
+      });
+      return;
+    }
+
+    let enviado = false;
+    if (canal === 'WhatsApp') enviado = await enviarWhatsApp(idExterno, texto);
+    else if (canal === 'Telegram') enviado = await enviarTelegram(idExterno, texto);
+    else enviado = await enviarMeta(idExterno, texto);
+
+    void despacharEventoN8n('mensaje.enviado', { conversacionId, canal, texto, enviado });
+    sendJson(res, 200, {
+      ok: true,
+      enviado,
+      canal,
+      motivo: enviado ? undefined : 'Canal no configurado en el servidor o la plataforma rechazó el envío (revisa los tokens en Vercel).',
+    });
+  } catch (err) {
+    const detalle = err instanceof Error ? err.message : 'Error interno.';
+    sendJson(res, 500, { error: detalle });
+  }
+}

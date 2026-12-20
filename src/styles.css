@@ -268,6 +268,33 @@ textarea.input { resize: vertical; }
 .brand-mark-lg { width: 58px; height: 58px; font-size: 1.8rem; border-radius: 15px; margin-bottom: 8px; }
 .loading-screen h1 { font-size: 1.6rem; }
 
+/* ---------- Integraciones ---------- */
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab-btn { border: 1px solid var(--borde); background: #fff; color: var(--azul-oscuro); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-weight: 650; }
+.tab-btn:hover { background: var(--azul-suave); }
+.tab-active { background: var(--azul-oscuro); color: #fff; border-color: var(--azul-oscuro); }
+.cards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.cards-grid-1 { grid-template-columns: 1fr; }
+.integration-card { display: flex; flex-direction: column; gap: 12px; }
+.integration-head { display: flex; gap: 12px; align-items: flex-start; }
+.integration-head h2 { font-size: 1.05rem; }
+.integration-pill { margin-left: auto; flex: 0 0 auto; }
+.codeblock-wrap { display: flex; gap: 8px; align-items: flex-start; }
+.codeblock { flex: 1; min-width: 0; margin: 0; background: var(--azul-oscuro); color: #dbeafe; border-radius: 9px; padding: 11px 13px; font-family: Consolas, "Courier New", monospace; font-size: 0.82rem; overflow-x: auto; white-space: pre; }
+.env-name { background: var(--azul-suave); color: var(--azul); border-radius: 6px; padding: 1px 7px; font-family: Consolas, "Courier New", monospace; font-size: 0.82rem; margin: 0 2px; }
+.int-steps summary { cursor: pointer; font-weight: 650; color: var(--azul-oscuro); }
+.int-steps ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--texto); font-size: 0.92rem; }
+.mini-list code { font-family: Consolas, "Courier New", monospace; font-size: 0.85rem; }
+
+/* ---------- Chatbot ---------- */
+.chatbot-panel { display: flex; flex-direction: column; gap: 12px; }
+.chat-provider { display: flex; flex-direction: column; gap: 4px; }
+.chatbot-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chatbot-messages { max-height: 52vh; min-height: 260px; }
+.bubble-text { white-space: pre-wrap; }
+.bubble-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px !important; }
+.chatbot-footer-actions { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; border-top: 1px solid var(--borde); padding-top: 10px; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1350px) {
   .stats-grid { grid-template-columns: repeat(3, 1fr); }
@@ -275,6 +302,7 @@ textarea.input { resize: vertical; }
   .inbox-contact { grid-column: 1 / -1; }
 }
 @media (max-width: 1024px) {
+  .cards-grid { grid-template-columns: 1fr; }
   .dashboard-grid { grid-template-columns: 1fr; }
   .detail-grid { grid-template-columns: 1fr; }
   .pipeline-board { grid-template-columns: repeat(5, 250px); }

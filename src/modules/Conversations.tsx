@@ -125,9 +125,11 @@ export function Conversations({
   return (
     <div className="module">
       <div className="simulated-note" role="note">
-        <strong>Conversaciones simuladas.</strong> Los canales (WhatsApp, Instagram, Facebook,
-        Telegram y correo) son ficticios en esta fase: ningún mensaje sale de esta pantalla ni
-        llega a plataformas externas. Todo se guarda solo en este navegador.
+        <strong>Canales reales solo si están configurados.</strong> Cuando un canal
+        (WhatsApp, Instagram, Facebook, Telegram o Página web) tiene credenciales en el
+        servidor (sección <strong>Integraciones</strong>), sus mensajes entran y salen por aquí.
+        Mientras no se configure, recuerda que las respuestas pueden quedar solo simuladas
+        dentro del CRM.
       </div>
 
       <div className="module-toolbar">

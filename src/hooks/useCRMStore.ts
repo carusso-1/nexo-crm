@@ -13,6 +13,7 @@ import {
   obtenerBaseRemota,
   sembrarSiVacio,
 } from '../services/supabaseRepository';
+import { enviarAPlataforma } from '../services/integrationsApi';
 import type {
   Channel,
   Contact,
@@ -285,6 +286,9 @@ export function useCRMStore() {
       );
       if (modoRef.current === 'supabase') {
         encolarRemoto(() => insertarMensajeRemoto(conversacionId, mensaje));
+        // Intento de entrega en la plataforma real del canal (best-effort;
+        // si el canal no está configurado en el servidor, no pasa nada).
+        encolarRemoto(() => enviarAPlataforma(conversacionId, mensaje.texto));
       }
       notificar(null, 'Respuesta simulada guardada en la conversación.');
       return true;

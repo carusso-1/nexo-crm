@@ -13,6 +13,7 @@ export const CANALES = [
   'Facebook',
   'Telegram',
   'Correo electrónico',
+  'Página web',
 ] as const;
 export type Channel = (typeof CANALES)[number];
 
