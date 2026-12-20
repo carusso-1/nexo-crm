@@ -1,4 +1,4 @@
-import { aplicarCors, sendJson, type ApiRequest, type ApiResponse } from '../_lib/http';
+﻿import { aplicarCors, sendJson, type ApiRequest, type ApiResponse } from '../_lib/http.js';
 
 /**
  * GET /api/integrations/status

@@ -1,3 +1,3 @@
-import { crearHandlerMeta } from '../_lib/metaWebhook';
+﻿import { crearHandlerMeta } from '../_lib/metaWebhook.js';
 
 export default crearHandlerMeta('WhatsApp');

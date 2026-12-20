@@ -3,7 +3,7 @@ import {
   ESTADOS_CONVERSACION,
   ETAPAS_OPORTUNIDAD,
   ORIGENES_CONTACTO,
-} from '../../src/types/models';
+} from '../../src/types/models.js';
 import {
   actualizarContacto,
   actualizarConversacion,
@@ -19,7 +19,7 @@ import {
   obtenerConversacion,
   registrarMensajeAgente,
   resumenMetricas,
-} from '../_lib/crmServer';
+} from '../_lib/crmServer.js';
 import {
   aplicarCors,
   leerJson,
@@ -28,8 +28,8 @@ import {
   urlDe,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http';
-import { despacharEventoN8n } from '../_lib/n8n';
+} from '../_lib/http.js';
+import { despacharEventoN8n } from '../_lib/n8n.js';
 
 /**
  * API REST del CRM: /api/v1/*
@@ -181,7 +181,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         });
         const texto = typeof b.mensaje === 'string' ? b.mensaje.trim() : '';
         if (texto) {
-          const { registrarMensajeEntrante } = await import('../_lib/crmServer');
+          const { registrarMensajeEntrante } = await import('../_lib/crmServer.js');
           await registrarMensajeEntrante(conversacion.id, texto);
         }
         sendJson(res, 201, { data: await obtenerConversacion(conversacion.id) });

@@ -1,17 +1,17 @@
-import {
+﻿import {
   asegurarContactoExterno,
   obtenerOCrearConversacion,
   registrarMensajeEntrante,
   type Proveedor,
-} from './crmServer';
-import { aplicarCors, leerCuerpoCrudo, sendJson, sendText, type ApiRequest, type ApiResponse } from './http';
+} from './crmServer.js';
+import { aplicarCors, leerCuerpoCrudo, sendJson, sendText, type ApiRequest, type ApiResponse } from './http.js';
 import {
   normalizarMessenger,
   normalizarWhatsApp,
   responderVerificacionMeta,
   secretoAppMeta,
   verificarFirmaMeta,
-} from './meta';
+} from './meta.js';
 
 /**
  * Handler compartido para WhatsApp / Facebook / Instagram.

@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto';
+﻿import { createHash } from 'node:crypto';
 import {
   asegurarContactoExterno,
   obtenerOCrearConversacion,
   registrarMensajeEntrante,
-} from '../_lib/crmServer';
+} from '../_lib/crmServer.js';
 import {
   aplicarCors,
   leerJson,
@@ -11,7 +11,7 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http';
+} from '../_lib/http.js';
 
 /**
  * POST /api/webhooks/web  { nombre?, correo?, telefono?, empresa?, mensaje }

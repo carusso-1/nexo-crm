@@ -1,4 +1,4 @@
-import {
+﻿import {
   actualizarContacto,
   actualizarConversacion,
   actualizarOportunidad,
@@ -11,7 +11,7 @@ import {
   obtenerConversacion,
   registrarMensajeAgente,
   resumenMetricas,
-} from './_lib/crmServer';
+} from './_lib/crmServer.js';
 import {
   aplicarCors,
   leerJson,
@@ -19,7 +19,7 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/http';
+} from './_lib/http.js';
 
 /**
  * Servidor MCP remoto (HTTP, JSON-RPC 2.0) — Nexo CRM.

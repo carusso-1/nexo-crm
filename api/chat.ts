@@ -1,10 +1,10 @@
-import {
+﻿import {
   construirContexto,
   llamarIA,
   proveedoresDisponibles,
   respuestaLocal,
   type ProveedorIA,
-} from './_lib/chatCore';
+} from './_lib/chatCore.js';
 import {
   aplicarCors,
   leerJson,
@@ -12,7 +12,7 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/http';
+} from './_lib/http.js';
 
 /**
  * POST /api/chat { mensaje, proveedor? }

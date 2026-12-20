@@ -1,6 +1,6 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { resumenMetricas } from './crmServer';
-import { clienteAnonimo } from './supabaseServer';
+﻿import type { SupabaseClient } from '@supabase/supabase-js';
+import { resumenMetricas } from './crmServer.js';
+import { clienteAnonimo } from './supabaseServer.js';
 
 /**
  * Chatbot acotado al CRM («solo contesta bajo nuestra app y base de datos»).

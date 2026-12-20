@@ -1,5 +1,5 @@
-import { createHmac } from 'node:crypto';
-import { cabecera, secretoCoincide, type ApiRequest } from './http';
+﻿import { createHmac } from 'node:crypto';
+import { cabecera, secretoCoincide, type ApiRequest } from './http.js';
 
 /**
  * Helpers para webhooks de Meta (WhatsApp Cloud API, Facebook Messenger

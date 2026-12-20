@@ -1,11 +1,11 @@
-import type {
+﻿import type {
   Contact,
   Conversation,
   Opportunity,
   OpportunityStage,
-} from '../../src/types/models';
-import { despacharEventoN8n } from './n8n';
-import { clienteServidor } from './supabaseServer';
+} from '../../src/types/models.js';
+import { despacharEventoN8n } from './n8n.js';
+import { clienteServidor } from './supabaseServer.js';
 
 /**
  * Lógica de negocio del CRM para el servidor (webhooks, API REST, MCP, chatbot).

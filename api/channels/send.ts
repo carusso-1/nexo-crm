@@ -1,4 +1,4 @@
-import { obtenerConversacion } from '../_lib/crmServer';
+﻿import { obtenerConversacion } from '../_lib/crmServer.js';
 import {
   aplicarCors,
   leerJson,
@@ -6,9 +6,9 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http';
-import { despacharEventoN8n } from '../_lib/n8n';
-import { clienteServidor } from '../_lib/supabaseServer';
+} from '../_lib/http.js';
+import { despacharEventoN8n } from '../_lib/n8n.js';
+import { clienteServidor } from '../_lib/supabaseServer.js';
 
 /**
  * POST /api/channels/send { conversacionId, texto }

@@ -1,4 +1,4 @@
-import {
+﻿import {
   actualizarConversacion,
   asegurarContactoExterno,
   buscarContactoPorCorreo,
@@ -8,15 +8,15 @@ import {
   obtenerConversacion,
   registrarMensajeEntrante,
   type Proveedor,
-} from '../_lib/crmServer';
+} from '../_lib/crmServer.js';
 import {
   aplicarCors,
   leerJson,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http';
-import { secretoN8n, verificarSecretoEntrante } from '../_lib/n8n';
+} from '../_lib/http.js';
+import { secretoN8n, verificarSecretoEntrante } from '../_lib/n8n.js';
 
 /**
  * POST /api/webhooks/n8n — entrada desde n8n hacia el CRM.
@@ -114,7 +114,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     if (accion === 'cambiar_etapa') {
-      const { actualizarOportunidad } = await import('../_lib/crmServer');
+      const { actualizarOportunidad } = await import('../_lib/crmServer.js');
       const id = String(body.oportunidad_id || body.oportunidadId || '');
       if (!id || !body.etapa) {
         sendJson(res, 400, { error: 'oportunidad_id y etapa son obligatorios.' });
