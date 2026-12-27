@@ -95,7 +95,8 @@ async function consultarModelo(proveedor: ProveedorIA, mensaje: string): Promise
     openrouter: {
       url: 'https://openrouter.ai/api/v1/chat/completions',
       key: process.env.OPENROUTER_API_KEY,
-      modelo: process.env.OPENROUTER_MODEL || 'openrouter/auto',
+      // Gratuito con enrutado (probado en vivo): evita 429 de modelos :free directos.
+      modelo: process.env.OPENROUTER_MODEL || 'openrouter/free',
     },
     openai: {
       url: 'https://api.openai.com/v1/chat/completions',
@@ -192,7 +193,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       await clienteServidor().from('agent_runs').insert({
         workspace_id: ws,
         proveedor: proveedorUsado,
-        modelo: fuente === 'ia' ? (process.env.OPENROUTER_MODEL || 'openrouter/auto') : 'reglas-locales',
+        modelo: fuente === 'ia' ? (process.env.OPENROUTER_MODEL || 'openrouter/free') : 'reglas-locales',
         evento: 'clasificar',
         estado: fuente === 'ia' ? 'ok' : 'local',
         detalle: { categoria: clasificacion.categoria, urgencia: clasificacion.urgencia },

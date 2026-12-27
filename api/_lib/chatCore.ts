@@ -237,11 +237,22 @@ export async function llamarIA(
   if (proveedor === 'openrouter') {
     const key = process.env.OPENROUTER_API_KEY;
     if (!key) throw new Error('OPENROUTER_API_KEY no configurada');
-    return llamarOpenAICompatible(
-      'https://openrouter.ai/api/v1/chat/completions', key,
-      process.env.OPENROUTER_MODEL || 'openrouter/auto', pregunta, contexto,
-      { 'HTTP-Referer': process.env.OPENROUTER_HTTP_REFERER || 'https://nexo-crm-woad.vercel.app', 'X-Title': 'Nexo CRM' },
-    );
+    // Primario gratuito con respaldo: `openrouter/free` enruta entre modelos
+    // :free disponibles (probado en vivo 2026-12-27; los :free directos
+    // suelen saturarse con 429). Si falla, se intenta el respaldo y luego
+    // el otro proveedor / generador local (lo maneja el caller).
+    const primario = process.env.OPENROUTER_MODEL || 'openrouter/free';
+    const respaldo = process.env.OPENROUTER_MODEL_BACKUP || 'z-ai/glm-5.3:free';
+    const cabeceras = { 'HTTP-Referer': process.env.OPENROUTER_HTTP_REFERER || 'https://nexo-crm-woad.vercel.app', 'X-Title': 'Nexo CRM' };
+    try {
+      return await llamarOpenAICompatible('https://openrouter.ai/api/v1/chat/completions', key, primario, pregunta, contexto, cabeceras);
+    } catch (errPrimario) {
+      try {
+        return await llamarOpenAICompatible('https://openrouter.ai/api/v1/chat/completions', key, respaldo, pregunta, contexto, cabeceras);
+      } catch {
+        throw errPrimario;
+      }
+    }
   }
   if (proveedor === 'anthropic') {
     const key = process.env.ANTHROPIC_API_KEY;

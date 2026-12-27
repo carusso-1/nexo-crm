@@ -125,7 +125,7 @@ const AGENTES = [
     nombre: 'OpenRouter',
     letra: 'OR',
     descripcion: 'Gateway multi-modelo: eliges el modelo por nombre (incluye opciones gratuitas cuando el catálogo las ofrece).',
-    variables: ['OPENROUTER_API_KEY', 'OPENROUTER_MODEL (opcional, defecto openrouter/auto)'],
+    variables: ['OPENROUTER_API_KEY', 'OPENROUTER_MODEL (opcional, defecto openrouter/free)', 'OPENROUTER_MODEL_BACKUP (opcional, defecto z-ai/glm-5.3:free)'],
     pasos: [
       'Crea una clave en openrouter.ai → Settings → API Keys.',
       'Guárdala SOLO en Vercel. (Opcional) OPENROUTER_MODEL con el id exacto del modelo que quieras.',
