@@ -1,6 +1,6 @@
 ﻿import type { SupabaseClient } from '@supabase/supabase-js';
-import { resumenMetricas } from './crmServer.js';
-import { clienteAnonimo } from './supabaseServer.js';
+import { resumenMetricas, workspacePorDefecto } from './crmServer.js';
+import { clienteServidor } from './supabaseServer.js';
 
 /**
  * Chatbot acotado al CRM («solo contesta bajo nuestra app y base de datos»).
@@ -12,7 +12,7 @@ import { clienteAnonimo } from './supabaseServer.js';
  * 3) Si no hay IA disponible, responde con el generador local determinista.
  */
 
-export type ProveedorIA = 'openai' | 'anthropic' | 'meta';
+export type ProveedorIA = 'openrouter' | 'openai' | 'anthropic' | 'meta';
 
 const SYSTEM_PROMPT = `Eres Nexo, el asistente interno del CRM Nexo CRM.
 Reglas obligatorias:
@@ -38,10 +38,16 @@ export interface ContextoChat {
   metricas: Awaited<ReturnType<typeof resumenMetricas>>;
   contactos: { nombre: string; empresa: string; correo: string; telefono: string | null }[];
   oportunidades: { nombre: string; etapa: string; valor: number; contacto: string }[];
+  tareas: string[];
 }
 
-export async function construirContexto(pregunta: string, db: SupabaseClient = clienteAnonimo()): Promise<ContextoChat> {
-  const metricas = await resumenMetricas();
+export async function construirContexto(
+  pregunta: string,
+  db: SupabaseClient = clienteServidor(),
+  workspaceId?: string,
+): Promise<ContextoChat> {
+  const ws = workspaceId ?? (await workspacePorDefecto().catch(() => undefined));
+  const metricas = await resumenMetricas(ws);
   const fuentes = ['supabase:metricas'];
 
   const terminos = palabrasClave(pregunta);
@@ -50,7 +56,9 @@ export async function construirContexto(pregunta: string, db: SupabaseClient = c
     const ors = terminos
       .map((t) => `nombre_completo.ilike.%${t}%,empresa.ilike.%${t}%,correo.ilike.%${t}%`)
       .join(',');
-    const { data } = await db.from('contactos').select('nombre_completo, empresa, correo, telefono').or(ors).limit(8);
+    let qContactos = db.from('contactos').select('nombre_completo, empresa, correo, telefono').or(ors).limit(8);
+    if (ws) qContactos = qContactos.eq('workspace_id', ws);
+    const { data } = await qContactos;
     contactos = ((data ?? []) as { nombre_completo: string; empresa: string; correo: string; telefono: string | null }[])
       .map((c) => ({ nombre: c.nombre_completo, empresa: c.empresa, correo: c.correo, telefono: c.telefono }));
     if (contactos.length > 0) fuentes.push('supabase:contactos');
@@ -68,6 +76,7 @@ export async function construirContexto(pregunta: string, db: SupabaseClient = c
   const filtroEtapa = palabraEtapa ? etapaPorPalabra[palabraEtapa] : undefined;
   {
     let q = db.from('oportunidades').select('nombre, etapa, valor_estimado, contacto_id').limit(10);
+    if (ws) q = q.eq('workspace_id', ws);
     if (filtroEtapa) q = q.eq('etapa', filtroEtapa);
     const { data } = await q;
     const filas = (data ?? []) as { nombre: string; etapa: string; valor_estimado: number | string; contacto_id: string }[];
@@ -83,6 +92,44 @@ export async function construirContexto(pregunta: string, db: SupabaseClient = c
     }
   }
 
+  // Base de conocimiento: recuperación léxica de fragmentos (RAG básico;
+  // los embeddings vectoriales quedan listos en knowledge_chunks.embedding).
+  const fragmentosKb: string[] = [];
+  if (terminos.length > 0) {
+    try {
+      let qKb = db.from('knowledge_chunks').select('contenido, documento_id').limit(6);
+      if (ws) qKb = qKb.eq('workspace_id', ws);
+      qKb = qKb.or(terminos.map((t) => `contenido.ilike.%${t}%`).join(','));
+      const { data: chunks } = await qKb;
+      const filasKb = (chunks ?? []) as { contenido: string; documento_id: string }[];
+      if (filasKb.length > 0) {
+        const { data: docs } = await db.from('knowledge_documents').select('id, titulo')
+          .in('id', [...new Set(filasKb.map((f) => f.documento_id))]);
+        const titulos = new Map(((docs ?? []) as { id: string; titulo: string }[]).map((d) => [d.id, d.titulo]));
+        for (const f of filasKb) {
+          const titulo = titulos.get(f.documento_id) ?? 'documento';
+          fragmentosKb.push(`[${titulo}] ${f.contenido.slice(0, 600)}`);
+          const fuente = `kb:${titulo}`;
+          if (!fuentes.includes(fuente)) fuentes.push(fuente);
+        }
+      }
+    } catch { /* KB opcional: sin ella el chat sigue con datos del CRM */ }
+  }
+
+  const tareas: string[] = [];
+  if (/tarea|seguimiento|pendiente|recordatorio|atender/.test(pregunta.toLowerCase())) {
+    try {
+      let qT = db.from('tasks').select('titulo, prioridad, fecha_vencimiento')
+        .eq('estado', 'pendiente').limit(8);
+      if (ws) qT = qT.eq('workspace_id', ws);
+      const { data: filasT } = await qT;
+      for (const t of (filasT ?? []) as { titulo: string; prioridad: string; fecha_vencimiento: string | null }[]) {
+        tareas.push(`- ${t.titulo} (prioridad ${t.prioridad}${t.fecha_vencimiento ? `, vence ${t.fecha_vencimiento.slice(0, 10)}` : ''})`);
+      }
+      if (tareas.length > 0) fuentes.push('supabase:tareas');
+    } catch { /* tareas opcional */ }
+  }
+
   const textoContexto = [
     `Métricas generales: contactos=${metricas.contactos}, conversaciones abiertas=${metricas.conversacionesAbiertas}, pendientes=${metricas.conversacionesPendientes}, resueltas=${metricas.conversacionesResueltas}, oportunidades activas=${metricas.oportunidadesActivas}, valor estimado activo=${dinero.format(metricas.valorOportunidadesActivas)}.`,
     `Pipeline por etapa: ${metricas.porEtapa.map((p) => `${p.etapa}=${p.cantidad} (${dinero.format(p.valor)})`).join(', ')}.`,
@@ -92,9 +139,13 @@ export async function construirContexto(pregunta: string, db: SupabaseClient = c
     oportunidades.length > 0
       ? `Oportunidades relevantes:\n${oportunidades.map((o) => `- ${o.nombre} · etapa ${o.etapa} · ${dinero.format(o.valor)} · contacto ${o.contacto}`).join('\n')}`
       : 'Oportunidades relevantes: ninguna en el contexto.',
+    fragmentosKb.length > 0
+      ? `Base de conocimiento:\n${fragmentosKb.join('\n')}`
+      : 'Base de conocimiento: sin fragmentos que coincidan.',
+    tareas.length > 0 ? `Tareas pendientes:\n${tareas.join('\n')}` : 'Tareas pendientes: ninguna en el contexto.',
   ].join('\n');
 
-  return { textoContexto, fuentes, metricas, contactos, oportunidades };
+  return { textoContexto, fuentes, metricas, contactos, oportunidades, tareas };
 }
 
 /** Respuesta determinista sin IA externa (siempre disponible). */
@@ -116,6 +167,9 @@ export function respuestaLocal(ctx: ContextoChat, pregunta: string): string {
   if (ctx.contactos.length > 0) {
     return `Encontré estos contactos:\n${ctx.contactos.map((c) => `- ${c.nombre} · ${c.empresa} · ${c.correo}${c.telefono ? ` · ${c.telefono}` : ''}`).join('\n')}`;
   }
+  if (/tarea|seguimiento|pendiente|recordatorio/.test(p) && ctx.tareas && ctx.tareas.length > 0) {
+    return `Tareas pendientes:\n${ctx.tareas.join('\n')}`;
+  }
   if (/pipeline|resumen|estado|indicadores|general/.test(p)) {
     return `Resumen del CRM: ${m.contactos} contactos, ${m.conversacionesAbiertas} conversaciones abiertas, ${m.conversacionesPendientes} pendientes, ${m.conversacionesResueltas} resueltas, ${m.oportunidadesActivas} oportunidades activas por ${dinero.format(m.valorOportunidadesActivas)}. Pipeline: ${m.porEtapa.map((x) => `${x.etapa} ${x.cantidad}`).join(', ')}.`;
   }
@@ -123,22 +177,32 @@ export function respuestaLocal(ctx: ContextoChat, pregunta: string): string {
 }
 
 export function proveedorConfigurado(proveedor: ProveedorIA): boolean {
+  if (proveedor === 'openrouter') return Boolean(process.env.OPENROUTER_API_KEY);
   if (proveedor === 'openai') return Boolean(process.env.OPENAI_API_KEY);
   if (proveedor === 'anthropic') return Boolean(process.env.ANTHROPIC_API_KEY);
   return Boolean(process.env.META_API_KEY);
 }
 
 export function proveedoresDisponibles(): ProveedorIA[] {
-  const orden: ProveedorIA[] = ['openai', 'anthropic', 'meta'];
+  const orden: ProveedorIA[] = ['openrouter', 'openai', 'anthropic', 'meta'];
   return orden.filter(proveedorConfigurado);
+}
+
+export interface ResultadoIA {
+  texto: string;
+  modelo: string;
+  tokensEntrada?: number;
+  tokensSalida?: number;
+  costoReportado?: number;
 }
 
 async function llamarOpenAICompatible(
   url: string, apiKey: string, modelo: string, pregunta: string, contexto: string,
-): Promise<string> {
+  cabecerasExtra: Record<string, string> = {},
+): Promise<ResultadoIA> {
   const resp = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, ...cabecerasExtra },
     body: JSON.stringify({
       model: modelo,
       temperature: 0.2,
@@ -152,17 +216,33 @@ async function llamarOpenAICompatible(
   if (!resp.ok) throw new Error(`Proveedor IA respondió ${resp.status}`);
   const datos = (await resp.json()) as {
     choices?: { message?: { content?: string } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
   };
   const texto = datos.choices?.[0]?.message?.content?.trim();
   if (!texto) throw new Error('El proveedor de IA no devolvió texto.');
-  return texto;
+  return {
+    texto,
+    modelo,
+    tokensEntrada: datos.usage?.prompt_tokens,
+    tokensSalida: datos.usage?.completion_tokens,
+    costoReportado: typeof datos.usage?.cost === 'number' ? datos.usage.cost : undefined,
+  };
 }
 
 export async function llamarIA(
   proveedor: ProveedorIA,
   pregunta: string,
   contexto: string,
-): Promise<string> {
+): Promise<ResultadoIA> {
+  if (proveedor === 'openrouter') {
+    const key = process.env.OPENROUTER_API_KEY;
+    if (!key) throw new Error('OPENROUTER_API_KEY no configurada');
+    return llamarOpenAICompatible(
+      'https://openrouter.ai/api/v1/chat/completions', key,
+      process.env.OPENROUTER_MODEL || 'openrouter/auto', pregunta, contexto,
+      { 'HTTP-Referer': process.env.OPENROUTER_HTTP_REFERER || 'https://nexo-crm-woad.vercel.app', 'X-Title': 'Nexo CRM' },
+    );
+  }
   if (proveedor === 'anthropic') {
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) throw new Error('ANTHROPIC_API_KEY no configurada');
@@ -183,10 +263,18 @@ export async function llamarIA(
       signal: AbortSignal.timeout(30_000),
     });
     if (!resp.ok) throw new Error(`Anthropic respondió ${resp.status}`);
-    const datos = (await resp.json()) as { content?: { type?: string; text?: string }[] };
+    const datos = (await resp.json()) as {
+      content?: { type?: string; text?: string }[];
+      usage?: { input_tokens?: number; output_tokens?: number };
+    };
     const texto = datos.content?.find((c) => c.type === 'text')?.text?.trim();
     if (!texto) throw new Error('Anthropic no devolvió texto.');
-    return texto;
+    return {
+      texto,
+      modelo: process.env.ANTHROPIC_MODEL || 'claude-3-5-haiku-latest',
+      tokensEntrada: datos.usage?.input_tokens,
+      tokensSalida: datos.usage?.output_tokens,
+    };
   }
 
   if (proveedor === 'meta') {

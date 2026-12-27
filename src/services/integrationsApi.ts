@@ -15,10 +15,24 @@ export interface EstadoIntegraciones {
     n8n: boolean;
     firmaMeta: boolean;
   };
-  ia: { openai: boolean; anthropic: boolean; meta: boolean };
+  ia: { openrouter: boolean; openai: boolean; anthropic: boolean; meta: boolean };
   apiRest: boolean;
   mcp: boolean;
   supabase: boolean;
+}
+
+export async function verificarIntegracion(canal: string, tokenJwt: string): Promise<{ ok: boolean; detalle: string }> {
+  const resp = await fetch('/api/integrations/test', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${tokenJwt}`,
+    },
+    body: JSON.stringify({ canal }),
+  });
+  const datos = (await resp.json().catch(() => null)) as { ok?: boolean; detalle?: string; error?: string } | null;
+  if (!resp.ok || !datos) throw new Error(datos?.error || `HTTP ${resp.status}`);
+  return { ok: Boolean(datos.ok), detalle: datos.detalle ?? '' };
 }
 
 export async function obtenerEstadoIntegraciones(): Promise<EstadoIntegraciones> {

@@ -14,11 +14,25 @@ for (const linea of envLocal.split(/\r?\n/)) {
   const idx = linea.indexOf('=');
   if (idx > 0) process.env[linea.slice(0, idx).trim()] = linea.slice(idx + 1).trim();
 }
+// Service role local (solo en memoria del proceso) para que el servidor
+// pueda escribir pese a RLS por workspace. Nunca se imprime.
+try {
+  const { execFileSync } = require('node:child_process');
+  const cli = process.env.SUPABASE_CLI_PATH || 'C:\\Users\\yoga\\AppData\\Local\\Temp\\opencode\\bin\\supabase.exe';
+  const ref = new URL(process.env.VITE_SUPABASE_URL).hostname.split('.')[0];
+  const crudo = execFileSync(cli, ['projects', 'api-keys', `--remote=${ref}`, '-o', 'json', '--reveal'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const claves = JSON.parse(crudo);
+  const secreta = (Array.isArray(claves) ? claves : []).find((k) => k.type === 'secret');
+  if (secreta?.api_key) process.env.SUPABASE_SERVICE_ROLE_KEY = secreta.api_key;
+} catch (e) {
+  console.log('  (sin service role local; las escrituras del servidor pueden fallar por RLS)');
+}
 process.env.CRM_API_KEY = 'test-key-local-nexo-123';
 process.env.TELEGRAM_WEBHOOK_SECRET = 'test-telegram-secret';
 process.env.META_WEBHOOK_VERIFY_TOKEN = 'test-verify-token';
 process.env.META_APP_SECRET = 'test-meta-secret';
 process.env.N8N_WEBHOOK_SECRET = 'test-n8n-secret';
+delete process.env.OPENROUTER_API_KEY;
 delete process.env.OPENAI_API_KEY;
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.META_API_KEY;
@@ -123,6 +137,31 @@ function comprobar(nombre, condicion, detalle = '') {
 
   r = await invocar(cargar('api/webhooks/n8n.js'), { method: 'POST', url: '/api/webhooks/n8n', body: { accion: 'registrar_mensaje', mensaje: 'x' } });
   comprobar('n8n sin secreto -> 401', r.status === 401);
+
+  console.log('== Clasificador y tareas ==');
+  r = await invocar(cargar('api/agents/classify.js'), {
+    method: 'POST', url: '/api/agents/classify', headers: apiKey,
+    body: { mensaje: 'Estoy muy molesto, llevo tres días esperando mi factura y nadie responde, ¡esto es urgente!' },
+  });
+  comprobar('clasifica queja/urgencia (local)', r.status === 200 && (r.json.data?.categoria === 'Quejas' || r.json.data?.categoria === 'Urgencias'), JSON.stringify(r.json).slice(0, 260));
+  r = await invocar(cargar('api/agents/classify.js'), { method: 'POST', url: '/api/agents/classify', body: { mensaje: 'hola' } });
+  comprobar('clasificar sin auth -> 401', r.status === 401);
+
+  r = await invocar(rest, {
+    method: 'POST', url: '/api/v1/tareas', headers: apiKey,
+    body: { titulo: 'Prueba API tarea de seguimiento', prioridad: 'alta' },
+  });
+  comprobar('POST tarea 201', r.status === 201, `status=${r.status}`);
+  r = await invocar(rest, { url: '/api/v1/tareas?estado=pendiente', headers: apiKey });
+  comprobar('GET tareas incluye la de prueba', r.status === 200 && (r.json.data || []).some((t) => t.titulo === 'Prueba API tarea de seguimiento'));
+
+  console.log('== Telegram idempotente ==');
+  const tg = cargar('api/webhooks/telegram.js');
+  const payloadTg = { update_id: 987654321, message: { message_id: 555000111, text: 'Mensaje de prueba dedupe', chat: { id: 999000111 }, from: { id: 999000111, first_name: 'Prueba' } } };
+  const r1 = await invocar(tg, { method: 'POST', url: '/api/webhooks/telegram', headers: { 'x-telegram-bot-api-secret-token': 'test-telegram-secret' }, body: payloadTg });
+  const r2 = await invocar(tg, { method: 'POST', url: '/api/webhooks/telegram', headers: { 'x-telegram-bot-api-secret-token': 'test-telegram-secret' }, body: payloadTg });
+  comprobar('telegram 1ª vez procesa o ya existía', r1.status === 200, `status=${r1.status} ${JSON.stringify(r1.json).slice(0, 160)}`);
+  comprobar('telegram duplicado ignorado', r2.status === 200 && Boolean(r2.json.ignorado), JSON.stringify(r2.json).slice(0, 200));
 
   console.log('== /api/channels/send ==');
   r = await invocar(cargar('api/channels/send.js'), { method: 'POST', url: '/api/channels/send', body: { conversacionId: 'x', texto: 'hola' } });

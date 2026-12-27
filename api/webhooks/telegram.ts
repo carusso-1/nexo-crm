@@ -1,6 +1,7 @@
 ﻿import {
   asegurarContactoExterno,
   obtenerOCrearConversacion,
+  registrarEventoWebhook,
   registrarMensajeEntrante,
 } from '../_lib/crmServer.js';
 import {
@@ -50,8 +51,18 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     const payload = await leerJson<Record<string, unknown>>(req);
+
+    // Idempotencia: Telegram reintenta updates; el mismo update_id no se procesa dos veces.
+    if (typeof payload.update_id === 'number') {
+      const nuevo = await registrarEventoWebhook('Telegram', `telegram:${payload.update_id}`, 'update', { update_id: payload.update_id });
+      if (!nuevo) {
+        sendJson(res, 200, { ok: true, ignorado: 'Update duplicado de Telegram.' });
+        return;
+      }
+    }
+
     const message = payload.message as
-      | { text?: unknown; chat?: { id?: unknown }; from?: { id?: unknown; first_name?: unknown; last_name?: unknown; username?: unknown } }
+      | { message_id?: unknown; text?: unknown; chat?: { id?: unknown }; from?: { id?: unknown; first_name?: unknown; last_name?: unknown; username?: unknown } }
       | undefined;
     const texto = typeof message?.text === 'string' ? message.text.trim() : '';
     const chatId =
@@ -75,7 +86,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       nombre,
     });
     const conversacion = await obtenerOCrearConversacion(contacto.id, 'Telegram');
-    await registrarMensajeEntrante(conversacion.id, texto);
+    const idExternoMensaje = typeof message?.message_id === 'number' ? String(message.message_id) : undefined;
+    await registrarMensajeEntrante(conversacion.id, texto, idExternoMensaje);
 
     sendJson(res, 200, { ok: true, conversacionId: conversacion.id });
   } catch (err) {

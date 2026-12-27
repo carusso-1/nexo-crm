@@ -102,6 +102,21 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
     const canal = conversacion.canal;
 
+    // Control humano en SERVIDOR: una ejecución automática (cabecera
+    // X-Origen-Automatico: 1) no puede enviar si la conversación no está
+    // en modo autónomo. La UI (humano presente) no manda esa cabecera.
+    const esAutomatico = req.headers?.['x-origen-automatico'] === '1';
+    if (esAutomatico && conversacion.modoControl !== 'autonomo') {
+      sendJson(res, 200, {
+        ok: true,
+        enviado: false,
+        bloqueado: true,
+        canal,
+        motivo: `La conversación está en modo «${conversacion.modoControl ?? 'copiloto'}»: un agente automático no puede enviar sin aprobación humana.`,
+      });
+      return;
+    }
+
     if (canal === 'Correo electrónico' || canal === 'Página web') {
       sendJson(res, 200, {
         ok: true, enviado: false, canal,

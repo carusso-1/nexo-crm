@@ -24,6 +24,8 @@ const VACIO: NuevoContacto = {
   canalOrigen: 'WhatsApp',
   etiquetas: [],
   notas: '',
+  responsable: '',
+  camposPersonalizados: {},
 };
 
 function aTextoEtiquetas(etiquetas: string[]): string {
@@ -105,6 +107,19 @@ function FormularioContacto({
               <option key={o} value={o}>{o}</option>
             ))}
           </select>
+        </Campo>
+      </div>
+      <div className="form-row">
+        <Campo etiqueta="Responsable comercial">
+          <input className="input" value={datos.responsable ?? ''} onChange={campo('responsable')} placeholder="Nombre del responsable" />
+        </Campo>
+        <Campo etiqueta="RFC / ID fiscal (campo personalizado)">
+          <input
+            className="input"
+            value={datos.camposPersonalizados?.rfc ?? ''}
+            onChange={(e) => setDatos((p) => ({ ...p, camposPersonalizados: { ...(p.camposPersonalizados ?? {}), rfc: e.target.value } }))}
+            placeholder="Opcional"
+          />
         </Campo>
       </div>
       <Campo etiqueta="Etiquetas (separadas por comas)">
@@ -241,7 +256,18 @@ export function Contacts({ db, focusContactoId, onCrear, onActualizar, onVerific
       {editando && (
         <Modal titulo="Editar contacto" descripcion={editando.nombreCompleto} onCerrar={() => setEditando(null)}>
           <FormularioContacto
-            inicial={{ ...editando, telefono: editando.telefono ?? '' }}
+            inicial={{
+              nombreCompleto: editando.nombreCompleto,
+              correo: editando.correo,
+              telefono: editando.telefono ?? '',
+              empresa: editando.empresa,
+              empresaId: editando.empresaId,
+              canalOrigen: editando.canalOrigen,
+              etiquetas: editando.etiquetas,
+              notas: editando.notas,
+              responsable: editando.responsable ?? '',
+              camposPersonalizados: editando.camposPersonalizados ?? {},
+            }}
             contactoId={editando.id}
             verificarDuplicado={onVerificarDuplicado}
             alGuardar={(datos) => onActualizar(editando.id, datos)}
@@ -258,6 +284,10 @@ export function Contacts({ db, focusContactoId, onCrear, onActualizar, onVerific
               <div><dt>Teléfono</dt><dd>{detalle.telefono ?? '—'}</dd></div>
               <div><dt>Empresa</dt><dd>{detalle.empresa}</dd></div>
               <div><dt>Canal de origen</dt><dd><Badge tono="azul">{detalle.canalOrigen}</Badge></dd></div>
+              <div><dt>Responsable</dt><dd>{detalle.responsable || 'Sin asignar'}</dd></div>
+              {detalle.camposPersonalizados?.rfc && (
+                <div><dt>RFC / ID fiscal</dt><dd>{detalle.camposPersonalizados.rfc}</dd></div>
+              )}
               <div><dt>Etiquetas</dt><dd><Etiquetas etiquetas={detalle.etiquetas} />{detalle.etiquetas.length === 0 && '—'}</dd></div>
               <div><dt>Notas</dt><dd>{detalle.notas || 'Sin notas.'}</dd></div>
             </dl>

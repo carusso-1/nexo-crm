@@ -25,17 +25,27 @@ export const ORIGENES_CONTACTO = [
 ] as const;
 export type ContactOrigin = (typeof ORIGENES_CONTACTO)[number];
 
-export type ConversationStatus = 'abierta' | 'pendiente' | 'resuelta';
+export type ConversationStatus = 'abierta' | 'pendiente' | 'resuelta' | 'pospuesta';
 export const ESTADOS_CONVERSACION: { valor: ConversationStatus; etiqueta: string }[] = [
   { valor: 'abierta', etiqueta: 'Abierta' },
   { valor: 'pendiente', etiqueta: 'Pendiente' },
   { valor: 'resuelta', etiqueta: 'Resuelta' },
+  { valor: 'pospuesta', etiqueta: 'Pospuesta' },
+];
+
+export type ModoControl = 'humano' | 'copiloto' | 'autonomo';
+export const MODOS_CONTROL: { valor: ModoControl; etiqueta: string }[] = [
+  { valor: 'humano', etiqueta: 'Humano' },
+  { valor: 'copiloto', etiqueta: 'Copiloto (IA sugiere, humano aprueba)' },
+  { valor: 'autonomo', etiqueta: 'Autónomo (IA responde en sus límites)' },
 ];
 
 export type Priority = 'baja' | 'media' | 'alta';
 
 /** 'contacto' = escribió el cliente (simulado). 'agente' = respuesta escrita por el usuario en esta pantalla. */
 export type MessageSender = 'contacto' | 'agente';
+export type MessageOrigen = 'humano' | 'ia' | 'sistema';
+export type MessageEstado = 'enviado' | 'borrador' | 'descartado';
 
 export interface Message {
   id: string;
@@ -43,6 +53,9 @@ export interface Message {
   texto: string;
   /** ISO 8601 */
   fechaHora: string;
+  origen?: MessageOrigen;
+  estado?: MessageEstado;
+  adjuntoNombre?: string;
 }
 
 export interface Contact {
@@ -51,9 +64,12 @@ export interface Contact {
   correo: string;
   telefono?: string;
   empresa: string;
+  empresaId?: string;
   canalOrigen: ContactOrigin;
   etiquetas: string[];
   notas: string;
+  responsable?: string;
+  camposPersonalizados?: Record<string, string>;
   /** ISO 8601 */
   fechaRegistro: string;
 }
@@ -68,11 +84,17 @@ export interface Conversation {
   prioridad: Priority;
   estado: ConversationStatus;
   etiquetas: string[];
+  modoControl?: ModoControl;
+  categoria?: string;
+  resumenIa?: string;
+  agenteResponsable?: string;
 }
 
 export type OpportunityStage =
   | 'nuevo'
   | 'contactado'
+  | 'calificado'
+  | 'cotizacion'
   | 'negociacion'
   | 'ganado'
   | 'perdido';
@@ -80,6 +102,8 @@ export type OpportunityStage =
 export const ETAPAS_OPORTUNIDAD: { valor: OpportunityStage; etiqueta: string }[] = [
   { valor: 'nuevo', etiqueta: 'Nuevo prospecto' },
   { valor: 'contactado', etiqueta: 'Contactado' },
+  { valor: 'calificado', etiqueta: 'Calificado' },
+  { valor: 'cotizacion', etiqueta: 'Cotización' },
   { valor: 'negociacion', etiqueta: 'En negociación' },
   { valor: 'ganado', etiqueta: 'Ganado' },
   { valor: 'perdido', etiqueta: 'Perdido' },
@@ -101,6 +125,13 @@ export interface Opportunity {
   valorEstimado: number;
   etapa: OpportunityStage;
   notas: string;
+  probabilidad?: number;
+  moneda?: string;
+  /** YYYY-MM-DD */
+  fechaCierre?: string;
+  responsable?: string;
+  producto?: string;
+  motivoPerdida?: string;
   /** ISO 8601 */
   fechaCreacion: string;
 }

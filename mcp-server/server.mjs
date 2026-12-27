@@ -84,8 +84,16 @@ server.tool('crm_crear_oportunidad', 'Crea una oportunidad comercial.', {
   etapa: z.string().optional(), notas: z.string().optional(),
 }, envoltura('crm_crear_oportunidad'));
 server.tool('crm_cambiar_etapa_oportunidad', 'Mueve una oportunidad a otra etapa del pipeline.', {
-  id: z.string(), etapa: z.enum(['nuevo', 'contactado', 'negociacion', 'ganado', 'perdido']),
+  id: z.string(), etapa: z.enum(['nuevo', 'contactado', 'calificado', 'cotizacion', 'negociacion', 'ganado', 'perdido']),
 }, envoltura('crm_cambiar_etapa_oportunidad'));
+server.tool('crm_listar_tareas', 'Lista tareas de seguimiento (filtro opcional por estado).', {
+  estado: z.string().optional(),
+}, envoltura('crm_listar_tareas'));
+server.tool('crm_crear_tarea', 'Crea una tarea de seguimiento.', {
+  titulo: z.string(), descripcion: z.string().optional(), contactoId: z.string().optional(),
+  prioridad: z.enum(['baja', 'media', 'alta']).optional(), asignadoNombre: z.string().optional(),
+  fechaVencimiento: z.string().optional(),
+}, envoltura('crm_crear_tarea'));
 
 const transport = new StdioServerTransport();
 await server.connect(transport);

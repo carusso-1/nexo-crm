@@ -8,13 +8,16 @@ import {
   actualizarContacto,
   actualizarConversacion,
   actualizarOportunidad,
+  actualizarTarea,
   buscarContactoPorCorreo,
   buscarContactos,
   crearContacto,
   crearConversacionNueva,
   crearOportunidad,
+  crearTarea,
   listarConversaciones,
   listarOportunidades,
+  listarTareas,
   obtenerContacto,
   obtenerConversacion,
   registrarMensajeAgente,
@@ -202,7 +205,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         if (b.prioridad !== undefined && !['baja', 'media', 'alta'].includes(b.prioridad)) {
           return fallo(res, 422, 'prioridad debe ser baja, media o alta.');
         }
-        const conv = await actualizarConversacion(seg[1], { estado: b.estado, prioridad: b.prioridad });
+        const conv = await actualizarConversacion(seg[1], {
+          estado: b.estado, prioridad: b.prioridad,
+          modoControl: b.modoControl || b.modo_control,
+          categoria: b.categoria, resumenIa: b.resumenIa || b.resumen_ia,
+          agenteResponsable: b.agenteResponsable || b.agente_responsable,
+          etiquetas: Array.isArray(b.etiquetas) ? b.etiquetas.map(String) : undefined,
+        });
         if (!conv) return fallo(res, 404, 'Conversación no encontrada.');
         sendJson(res, 200, { data: conv });
         return;
@@ -240,6 +249,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         const oportunidad = await crearOportunidad({
           nombre, contactoId, valorEstimado: Math.round(valor), etapa,
           notas: typeof b.notas === 'string' ? b.notas : '',
+          probabilidad: b.probabilidad !== undefined ? Number(b.probabilidad) : undefined,
+          moneda: typeof b.moneda === 'string' ? b.moneda : undefined,
+          fechaCierre: typeof b.fechaCierre === 'string' ? b.fechaCierre : undefined,
+          responsable: typeof b.responsable === 'string' ? b.responsable : undefined,
+          producto: typeof b.producto === 'string' ? b.producto : undefined,
+          motivoPerdida: typeof b.motivoPerdida === 'string' ? b.motivoPerdida : undefined,
         });
         sendJson(res, 201, { data: oportunidad });
         return;
@@ -260,9 +275,56 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
           nombre: b.nombre, contactoId: b.contactoId || b.contacto_id,
           valorEstimado: b.valorEstimado !== undefined ? Number(b.valorEstimado) : undefined,
           etapa: b.etapa, notas: b.notas,
+          probabilidad: b.probabilidad !== undefined ? Number(b.probabilidad) : undefined,
+          moneda: b.moneda, fechaCierre: b.fechaCierre, responsable: b.responsable,
+          producto: b.producto, motivoPerdida: b.motivoPerdida,
         });
         if (!oportunidad) return fallo(res, 404, 'Oportunidad no encontrada.');
         sendJson(res, 200, { data: oportunidad });
+        return;
+      }
+    }
+
+    // ---------- Tareas ----------
+    if (seg[0] === 'tareas') {
+      if (seg.length === 1 && req.method === 'GET') {
+        const datos = await listarTareas(url.searchParams.get('estado') || undefined);
+        sendJson(res, 200, { data: datos });
+        return;
+      }
+      if (seg.length === 1 && req.method === 'POST') {
+        const b = (await leerJson<Cuerpo>(req)) ?? {};
+        const titulo = String(b.titulo || '').trim();
+        if (!titulo) return fallo(res, 422, 'El campo titulo es obligatorio.');
+        const tarea = await crearTarea({
+          titulo,
+          descripcion: typeof b.descripcion === 'string' ? b.descripcion : undefined,
+          contactoId: b.contactoId || b.contacto_id || null,
+          oportunidadId: b.oportunidadId || b.oportunidad_id || null,
+          conversacionId: b.conversacionId || b.conversacion_id || null,
+          prioridad: ['baja', 'media', 'alta'].includes(b.prioridad) ? b.prioridad : 'media',
+          asignadoNombre: typeof b.asignadoNombre === 'string' ? b.asignadoNombre : undefined,
+          fechaVencimiento: typeof b.fechaVencimiento === 'string' ? b.fechaVencimiento : null,
+        });
+        sendJson(res, 201, { data: tarea });
+        return;
+      }
+      if (seg.length === 2 && req.method === 'GET') {
+        const lista = await listarTareas(undefined, 500);
+        const tarea = lista.find((t) => t.id === seg[1]);
+        if (!tarea) return fallo(res, 404, 'Tarea no encontrada.');
+        sendJson(res, 200, { data: tarea });
+        return;
+      }
+      if (seg.length === 2 && req.method === 'PATCH') {
+        const b = (await leerJson<Cuerpo>(req)) ?? {};
+        const tarea = await actualizarTarea(seg[1], {
+          titulo: b.titulo, descripcion: b.descripcion, estado: b.estado,
+          prioridad: b.prioridad, asignadoNombre: b.asignadoNombre || b.asignado_nombre,
+          fechaVencimiento: b.fechaVencimiento,
+        });
+        if (!tarea) return fallo(res, 404, 'Tarea no encontrada.');
+        sendJson(res, 200, { data: tarea });
         return;
       }
     }

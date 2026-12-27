@@ -23,6 +23,12 @@ const VACIO: NuevaOportunidad = {
   valorEstimado: 0,
   etapa: 'nuevo',
   notas: '',
+  probabilidad: 10,
+  moneda: 'MXN',
+  fechaCierre: '',
+  responsable: '',
+  producto: '',
+  motivoPerdida: '',
 };
 
 function FormularioOportunidad({
@@ -60,6 +66,12 @@ function FormularioOportunidad({
       valorEstimado: Math.round(valor),
       etapa: datos.etapa,
       notas: datos.notas.trim(),
+      probabilidad: datos.probabilidad ?? 10,
+      moneda: (datos.moneda || 'MXN').trim().toUpperCase() || 'MXN',
+      fechaCierre: datos.fechaCierre || undefined,
+      responsable: (datos.responsable ?? '').trim(),
+      producto: (datos.producto ?? '').trim(),
+      motivoPerdida: (datos.motivoPerdida ?? '').trim(),
     });
     if (!error) alCancelar();
   };
@@ -111,6 +123,27 @@ function FormularioOportunidad({
           </select>
         </Campo>
       </div>
+      <div className="form-row">
+        <Campo etiqueta="Probabilidad (%)">
+          <input className="input" type="number" min={0} max={100} value={datos.probabilidad ?? 10} onChange={(e) => setDatos((p) => ({ ...p, probabilidad: Number(e.target.value) }))} />
+        </Campo>
+        <Campo etiqueta="Fecha de cierre prevista">
+          <input className="input" type="date" value={datos.fechaCierre ?? ''} onChange={(e) => setDatos((p) => ({ ...p, fechaCierre: e.target.value }))} />
+        </Campo>
+      </div>
+      <div className="form-row">
+        <Campo etiqueta="Responsable">
+          <input className="input" value={datos.responsable ?? ''} onChange={(e) => setDatos((p) => ({ ...p, responsable: e.target.value }))} placeholder="Nombre del responsable" />
+        </Campo>
+        <Campo etiqueta="Producto / servicio">
+          <input className="input" value={datos.producto ?? ''} onChange={(e) => setDatos((p) => ({ ...p, producto: e.target.value }))} placeholder="Ej. Licencias anuales" />
+        </Campo>
+      </div>
+      {datos.etapa === 'perdido' && (
+        <Campo etiqueta="Motivo de pérdida">
+          <input className="input" value={datos.motivoPerdida ?? ''} onChange={(e) => setDatos((p) => ({ ...p, motivoPerdida: e.target.value }))} placeholder="Precio, tiempos, competencia…" />
+        </Campo>
+      )}
       <Campo etiqueta="Notas">
         <textarea
           className="input"
@@ -148,6 +181,8 @@ export function Pipeline({ db, onCrear, onActualizar, onCambiarEtapa }: Props) {
   const tonoEtapa = (etapa: OpportunityStage): 'azul' | 'turquesa' | 'ambar' | 'verde' | 'rojo' => {
     if (etapa === 'nuevo') return 'azul';
     if (etapa === 'contactado') return 'turquesa';
+    if (etapa === 'calificado') return 'turquesa';
+    if (etapa === 'cotizacion') return 'azul';
     if (etapa === 'negociacion') return 'ambar';
     if (etapa === 'ganado') return 'verde';
     return 'rojo';
@@ -187,8 +222,20 @@ export function Pipeline({ db, onCrear, onActualizar, onCambiarEtapa }: Props) {
                       {contacto?.nombreCompleto ?? 'Contacto eliminado'}
                       {contacto && <span className="muted block small">{contacto.empresa}</span>}
                     </p>
-                    <p className="opp-value">{formatearMoneda(o.valorEstimado)}</p>
-                    <p className="muted small">Creada el {formatearFecha(o.fechaCreacion)}</p>
+                    <p className="opp-value">{formatearMoneda(o.valorEstimado)} <span className="muted small">{o.moneda ?? 'MXN'}</span></p>
+                    <p className="muted small">
+                      Creada el {formatearFecha(o.fechaCreacion)}
+                      {typeof o.probabilidad === 'number' ? ` · ${o.probabilidad}%` : ''}
+                      {o.fechaCierre ? ` · cierre ${formatearFecha(o.fechaCierre)}` : ''}
+                    </p>
+                    {(o.producto || o.responsable) && (
+                      <p className="muted small">
+                        {o.producto ? `Producto: ${o.producto}` : ''}
+                        {o.producto && o.responsable ? ' · ' : ''}
+                        {o.responsable ? `Responsable: ${o.responsable}` : ''}
+                      </p>
+                    )}
+                    {o.motivoPerdida && <p className="muted small">Motivo de pérdida: {o.motivoPerdida}</p>}
                     {o.notas && <p className="opp-notes">{o.notas}</p>}
                     <div className="opp-actions">
                       <label className="opp-stage-label">
@@ -235,6 +282,12 @@ export function Pipeline({ db, onCrear, onActualizar, onCambiarEtapa }: Props) {
               valorEstimado: editando.valorEstimado,
               etapa: editando.etapa,
               notas: editando.notas,
+              probabilidad: editando.probabilidad ?? 10,
+              moneda: editando.moneda ?? 'MXN',
+              fechaCierre: editando.fechaCierre ?? '',
+              responsable: editando.responsable ?? '',
+              producto: editando.producto ?? '',
+              motivoPerdida: editando.motivoPerdida ?? '',
             }}
             contactos={db.contactos}
             oportunidadId={editando.id}

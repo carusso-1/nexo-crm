@@ -24,6 +24,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       firmaMeta: tiene('META_APP_SECRET'),
     },
     ia: {
+      openrouter: tiene('OPENROUTER_API_KEY'),
       openai: tiene('OPENAI_API_KEY'),
       anthropic: tiene('ANTHROPIC_API_KEY'),
       meta: tiene('META_API_KEY'),

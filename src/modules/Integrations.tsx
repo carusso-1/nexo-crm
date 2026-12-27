@@ -2,8 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Vacio } from '../components/ui';
 import {
   obtenerEstadoIntegraciones,
+  verificarIntegracion,
   type EstadoIntegraciones,
 } from '../services/integrationsApi';
+import {
+  listarEjecuciones,
+  tokenDeSesion,
+  type EjecucionAgente,
+} from '../services/operationsApi';
+
+interface Props {
+  workspaceId?: string | null;
+  onNotificar?: (tipo: 'exito' | 'error', texto: string) => void;
+}
 
 export const BASE_PRODUCCION = 'https://nexo-crm-woad.vercel.app';
 
@@ -110,6 +121,18 @@ const CANALES: CanalInfo[] = [
 
 const AGENTES = [
   {
+    id: 'openrouter' as const,
+    nombre: 'OpenRouter',
+    letra: 'OR',
+    descripcion: 'Gateway multi-modelo: eliges el modelo por nombre (incluye opciones gratuitas cuando el catálogo las ofrece).',
+    variables: ['OPENROUTER_API_KEY', 'OPENROUTER_MODEL (opcional, defecto openrouter/auto)'],
+    pasos: [
+      'Crea una clave en openrouter.ai → Settings → API Keys.',
+      'Guárdala SOLO en Vercel. (Opcional) OPENROUTER_MODEL con el id exacto del modelo que quieras.',
+      'En el chatbot puedes elegir OpenRouter como proveedor.',
+    ],
+  },
+  {
     id: 'openai' as const,
     nombre: 'ChatGPT (OpenAI)',
     letra: 'AI',
@@ -168,11 +191,36 @@ function BloqueCodigo({ codigo, id, copiadoId, alCopiar }: {
   );
 }
 
-export function Integrations({ onIrChatbot }: { onIrChatbot: () => void }) {
+export function Integrations({ onIrChatbot, workspaceId, onNotificar }: { onIrChatbot: () => void } & Props) {
   const [pestana, setPestana] = useState<Pestana>('canales');
   const [estado, setEstado] = useState<EstadoIntegraciones | null>(null);
   const [cargando, setCargando] = useState(true);
   const [copiadoId, setCopiadoId] = useState<string | null>(null);
+  const [verificando, setVerificando] = useState<string | null>(null);
+  const [resultadoVerificacion, setResultadoVerificacion] = useState<Record<string, string>>({});
+  const [ejecuciones, setEjecuciones] = useState<EjecucionAgente[]>([]);
+
+  const verificarCanal = useCallback(async (canal: string) => {
+    setVerificando(canal);
+    try {
+      const token = await tokenDeSesion();
+      if (!token) {
+        setResultadoVerificacion((p) => ({ ...p, [canal]: 'Inicia sesión primero: la verificación usa tu sesión.' }));
+        onNotificar?.('error', 'Inicia sesión para verificar integraciones.');
+        return;
+      }
+      const resultado = await verificarIntegracion(canal, token);
+      setResultadoVerificacion((p) => ({ ...p, [canal]: `${resultado.ok ? 'Conectado' : 'No conectado'}: ${resultado.detalle}` }));
+      onNotificar?.(resultado.ok ? 'exito' : 'error', resultado.detalle);
+      await recargarEstado();
+    } catch (err) {
+      const texto = err instanceof Error ? err.message : 'Error de verificación';
+      setResultadoVerificacion((p) => ({ ...p, [canal]: texto }));
+      onNotificar?.('error', texto);
+    } finally {
+      setVerificando(null);
+    }
+  }, [onNotificar]);
 
   const recargarEstado = useCallback(async () => {
     setCargando(true);
@@ -188,6 +236,15 @@ export function Integrations({ onIrChatbot }: { onIrChatbot: () => void }) {
   useEffect(() => {
     void recargarEstado();
   }, [recargarEstado]);
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    let vivo = true;
+    void listarEjecuciones(workspaceId, 100)
+      .then((runs) => { if (vivo) setEjecuciones(runs); })
+      .catch(() => undefined);
+    return () => { vivo = false; };
+  }, [workspaceId]);
 
   const copiar = useCallback(async (id: string, texto: string) => {
     try {
@@ -293,6 +350,21 @@ export function Integrations({ onIrChatbot }: { onIrChatbot: () => void }) {
                 </ol>
               </details>
               {canal.nota && <p className="muted small">{canal.nota}</p>}
+              {canal.id !== 'paginaWeb' && (
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={verificando === canal.id}
+                    onClick={() => void verificarCanal(canal.id)}
+                  >
+                    {verificando === canal.id ? 'Verificando…' : 'Verificar conexión (real)'}
+                  </button>
+                  {resultadoVerificacion[canal.id] && (
+                    <p className="small" style={{ marginTop: 6 }}>{resultadoVerificacion[canal.id]}</p>
+                  )}
+                </div>
+              )}
             </article>
           ))}
         </div>
@@ -321,6 +393,19 @@ export function Integrations({ onIrChatbot }: { onIrChatbot: () => void }) {
                     {agente.pasos.map((paso) => <li key={paso.slice(0, 40)}>{paso}</li>)}
                   </ol>
                 </details>
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={verificando === agente.id}
+                    onClick={() => void verificarCanal(agente.id)}
+                  >
+                    {verificando === agente.id ? 'Verificando…' : 'Verificar clave (real)'}
+                  </button>
+                  {resultadoVerificacion[agente.id] && (
+                    <p className="small" style={{ marginTop: 6 }}>{resultadoVerificacion[agente.id]}</p>
+                  )}
+                </div>
               </article>
             ))}
           </div>
@@ -345,6 +430,50 @@ export function Integrations({ onIrChatbot }: { onIrChatbot: () => void }) {
           </section>
         </>
       )}
+
+      <section className="panel">
+        <div className="panel-header">
+          <h2>AI Control Tower — consumo y costos</h2>
+          <Badge tono="azul">{ejecuciones.length} ejecuciones registradas</Badge>
+        </div>
+        {ejecuciones.length === 0 ? (
+          <p className="muted small">
+            Todavía no hay ejecuciones con tokens/costo reportado. Aparecerán al usar el chatbot
+            o el clasificador con un proveedor configurado en Vercel.
+          </p>
+        ) : (
+          <>
+            <p className="small">
+              <strong>Tokens:</strong> entrada {ejecuciones.reduce((s, e) => s + (e.tokensEntrada ?? 0), 0)} ·
+              salida {ejecuciones.reduce((s, e) => s + (e.tokensSalida ?? 0), 0)} ·{' '}
+              <strong>Costo reportado por el proveedor:</strong>{' '}
+              {ejecuciones.some((e) => e.costoReportado !== null)
+                ? `$${ejecuciones.reduce((s, e) => s + (e.costoReportado ?? 0), 0).toFixed(4)} USD`
+                : 'no reportado por el proveedor (los montos estimados se identifican como tales)'}
+            </p>
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Fecha</th><th>Proveedor · Modelo</th><th>Evento</th><th>Estado</th><th>Duración</th></tr></thead>
+                <tbody>
+                  {ejecuciones.slice(0, 10).map((e) => (
+                    <tr key={e.id}>
+                      <td>{new Date(e.fecha).toLocaleString('es-MX')}</td>
+                      <td>{e.proveedor} · {e.modelo}</td>
+                      <td>{e.evento}</td>
+                      <td><Badge tono={e.estado === 'ok' ? 'verde' : e.estado === 'local' ? 'gris' : 'ambar'}>{e.estado}</Badge></td>
+                      <td>{e.duracionMs !== null ? `${e.duracionMs} ms` : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">
+              Presupuesto: define <code className="env-name">AI_BUDGET_MONTHLY_USD</code> en Vercel para suspender
+              automáticamente las llamadas a IA externas al alcanzarlo (el generador local sigue disponible).
+            </p>
+          </>
+        )}
+      </section>
 
       {pestana === 'mcp' && (
         <div className="cards-grid cards-grid-1">

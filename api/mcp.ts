@@ -5,8 +5,10 @@
   buscarContactos,
   crearContacto,
   crearOportunidad,
+  crearTarea,
   listarConversaciones,
   listarOportunidades,
+  listarTareas,
   obtenerContacto,
   obtenerConversacion,
   registrarMensajeAgente,
@@ -57,7 +59,9 @@ const HERRAMIENTAS: Herramienta[] = [
   { name: 'crm_actualizar_conversacion', description: 'Cambia el estado y/o la prioridad de una conversación.', inputSchema: { type: 'object', properties: { id: { type: 'string' }, estado: { type: 'string', enum: ['abierta', 'pendiente', 'resuelta'] }, prioridad: { type: 'string', enum: ['baja', 'media', 'alta'] } }, required: ['id'] } },
   { name: 'crm_listar_oportunidades', description: 'Lista oportunidades comerciales. Filtro opcional: etapa.', inputSchema: texto({ etapa: 'string' }) },
   { name: 'crm_crear_oportunidad', description: 'Crea una oportunidad comercial (nombre, contactoId y valorEstimado obligatorios).', inputSchema: { type: 'object', properties: { nombre: { type: 'string' }, contactoId: { type: 'string' }, valorEstimado: { type: 'number' }, etapa: { type: 'string' }, notas: { type: 'string' } }, required: ['nombre', 'contactoId', 'valorEstimado'] } },
-  { name: 'crm_cambiar_etapa_oportunidad', description: 'Mueve una oportunidad a otra etapa del pipeline.', inputSchema: { type: 'object', properties: { id: { type: 'string' }, etapa: { type: 'string', enum: ['nuevo', 'contactado', 'negociacion', 'ganado', 'perdido'] } }, required: ['id', 'etapa'] } },
+  { name: 'crm_cambiar_etapa_oportunidad', description: 'Mueve una oportunidad a otra etapa del pipeline.', inputSchema: { type: 'object', properties: { id: { type: 'string' }, etapa: { type: 'string', enum: ['nuevo', 'contactado', 'calificado', 'cotizacion', 'negociacion', 'ganado', 'perdido'] } }, required: ['id', 'etapa'] } },
+  { name: 'crm_listar_tareas', description: 'Lista tareas de seguimiento (filtro opcional por estado).', inputSchema: texto({ estado: 'string' }) },
+  { name: 'crm_crear_tarea', description: 'Crea una tarea de seguimiento con título obligatorio.', inputSchema: { type: 'object', properties: { titulo: { type: 'string' }, descripcion: { type: 'string' }, contactoId: { type: 'string' }, prioridad: { type: 'string', enum: ['baja', 'media', 'alta'] }, asignadoNombre: { type: 'string' }, fechaVencimiento: { type: 'string' } }, required: ['titulo'] } },
 ];
 
 async function ejecutarHerramienta(nombre: string, args: Record<string, any>): Promise<unknown> {
@@ -125,6 +129,17 @@ async function ejecutarHerramienta(nombre: string, args: Record<string, any>): P
       if (!opp) throw new Error('Oportunidad no encontrada.');
       return opp;
     }
+    case 'crm_listar_tareas':
+      return listarTareas(args.estado ? String(args.estado) : undefined);
+    case 'crm_crear_tarea':
+      return crearTarea({
+        titulo: String(args.titulo),
+        descripcion: typeof args.descripcion === 'string' ? args.descripcion : undefined,
+        contactoId: args.contactoId ? String(args.contactoId) : null,
+        prioridad: typeof args.prioridad === 'string' ? args.prioridad : undefined,
+        asignadoNombre: typeof args.asignadoNombre === 'string' ? args.asignadoNombre : undefined,
+        fechaVencimiento: typeof args.fechaVencimiento === 'string' ? args.fechaVencimiento : null,
+      });
     default:
       throw new Error(`Herramienta desconocida: ${nombre}`);
   }

@@ -1,6 +1,7 @@
 ﻿import {
   asegurarContactoExterno,
   obtenerOCrearConversacion,
+  registrarEventoWebhook,
   registrarMensajeEntrante,
   type Proveedor,
 } from './crmServer.js';
@@ -66,14 +67,20 @@ export function crearHandlerMeta(canal: Proveedor) {
 
       let registrados = 0;
       for (const m of mensajes) {
+        if (m.idExternoMensaje) {
+          const nuevo = await registrarEventoWebhook(
+            canal, `${canal}:${m.idExternoMensaje}`, 'mensaje', { texto: m.texto },
+          );
+          if (!nuevo) continue; // webhook duplicado: no registrar dos veces
+        }
         const contacto = await asegurarContactoExterno({
           proveedor: canal,
           idExterno: m.idExternoUsuario,
           nombre: m.nombre,
         });
         const conversacion = await obtenerOCrearConversacion(contacto.id, canal);
-        await registrarMensajeEntrante(conversacion.id, m.texto, m.idExternoMensaje);
-        registrados += 1;
+        const insertado = await registrarMensajeEntrante(conversacion.id, m.texto, m.idExternoMensaje);
+        if (insertado) registrados += 1;
       }
 
       sendJson(res, 200, { ok: true, canal, mensajesRegistrados: registrados });

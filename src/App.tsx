@@ -6,40 +6,92 @@ import { Conversations } from './modules/Conversations';
 import { Pipeline } from './modules/Pipeline';
 import { Integrations } from './modules/Integrations';
 import { Chatbot } from './modules/Chatbot';
+import { AuthGate } from './modules/AuthGate';
+import { tokenDeSesion } from './services/operationsApi';
+import {
+  AgentsModule,
+  AnalyticsModule,
+  AutomationsModule,
+  CompaniesModule,
+  KnowledgeModule,
+  SettingsModule,
+  TasksModule,
+  TeamModule,
+} from './modules/OperationsModules';
 
 const MENU: { vista: Vista; etiqueta: string; icono: string }[] = [
-  { vista: 'dashboard', etiqueta: 'Panel general', icono: '▦' },
+  { vista: 'dashboard', etiqueta: 'Inicio', icono: '▦' },
+  { vista: 'conversaciones', etiqueta: 'Bandeja de entrada', icono: '✉' },
   { vista: 'contactos', etiqueta: 'Contactos', icono: '◉' },
-  { vista: 'conversaciones', etiqueta: 'Conversaciones', icono: '✉' },
-  { vista: 'pipeline', etiqueta: 'Pipeline comercial', icono: '▤' },
-  { vista: 'integraciones', etiqueta: 'Integraciones', icono: '⇄' },
-  { vista: 'chatbot', etiqueta: 'Chatbot IA', icono: '✦' },
+  { vista: 'empresas', etiqueta: 'Empresas', icono: '▣' },
+  { vista: 'pipeline', etiqueta: 'Ventas y oportunidades', icono: '▤' },
+  { vista: 'tareas', etiqueta: 'Tareas', icono: '☑' },
+  { vista: 'agentes', etiqueta: 'Agentes de IA', icono: '✦' },
+  { vista: 'conocimiento', etiqueta: 'Base de conocimiento', icono: '❖' },
+  { vista: 'automatizaciones', etiqueta: 'Automatizaciones', icono: '⇄' },
+  { vista: 'integraciones', etiqueta: 'Integraciones', icono: '⬡' },
+  { vista: 'chatbot', etiqueta: 'Copiloto IA', icono: '◐' },
+  { vista: 'analitica', etiqueta: 'Analítica', icono: '▥' },
+  { vista: 'equipo', etiqueta: 'Equipo', icono: '☷' },
+  { vista: 'configuracion', etiqueta: 'Configuración', icono: '⚙' },
 ];
 
 const TITULOS: Record<Vista, { titulo: string; subtitulo: string }> = {
   dashboard: {
-    titulo: 'Panel general',
-    subtitulo: 'Estado del negocio calculado con los datos guardados en este navegador.',
+    titulo: 'Inicio',
+    subtitulo: 'Panel ejecutivo calculado desde la base de datos de tu workspace.',
   },
   contactos: {
     titulo: 'Contactos',
     subtitulo: 'Registra, busca, filtra y consulta clientes y prospectos.',
   },
+  empresas: {
+    titulo: 'Empresas',
+    subtitulo: 'Cuentas comerciales con sus contactos, historial y oportunidades.',
+  },
   conversaciones: {
-    titulo: 'Bandeja de conversaciones',
-    subtitulo: 'Conversaciones simuladas de WhatsApp, Instagram, Facebook, Telegram y correo.',
+    titulo: 'Bandeja de entrada',
+    subtitulo: 'Conversaciones omnicanal con control humano y asistencia de IA.',
   },
   pipeline: {
-    titulo: 'Pipeline comercial',
-    subtitulo: 'Sigue cada oportunidad desde el primer contacto hasta el cierre.',
+    titulo: 'Ventas y oportunidades',
+    subtitulo: 'Tablero comercial: prospecto, contacto, calificación, cotización, negociación y cierre.',
+  },
+  tareas: {
+    titulo: 'Tareas',
+    subtitulo: 'Seguimientos y recordatorios comerciales del workspace.',
+  },
+  agentes: {
+    titulo: 'Agentes de IA',
+    subtitulo: 'AI Agent Studio: crea, prueba y activa agentes con límites y registro de ejecuciones.',
+  },
+  conocimiento: {
+    titulo: 'Base de conocimiento',
+    subtitulo: 'Knowledge Hub: documentos que los agentes consultan para responder.',
+  },
+  automatizaciones: {
+    titulo: 'Automatizaciones',
+    subtitulo: 'Centro de flujos con n8n: disparadores, estados y plantillas importables.',
   },
   integraciones: {
     titulo: 'Integraciones',
     subtitulo: 'Canales de mensajería, agentes de IA, MCP y API. Las credenciales viven solo en el servidor.',
   },
   chatbot: {
-    titulo: 'Chatbot IA',
-    subtitulo: 'Asistente que solo responde con los datos guardados en este CRM.',
+    titulo: 'Copiloto IA',
+    subtitulo: 'Asistente interno que solo responde con los datos de este CRM.',
+  },
+  analitica: {
+    titulo: 'Analítica',
+    subtitulo: 'Tiempos, cargas de trabajo y consumo de IA calculados de tus registros reales.',
+  },
+  equipo: {
+    titulo: 'Equipo',
+    subtitulo: 'Miembros y roles de tu workspace.',
+  },
+  configuracion: {
+    titulo: 'Configuración',
+    subtitulo: 'Datos del workspace y diagnóstico de conectividad.',
   },
 };
 
@@ -63,6 +115,15 @@ export default function App() {
     setFocusContactoId(id);
     setVista('contactos');
   };
+
+  if (store.requiereAuth) {
+    return (
+      <AuthGate
+        onIniciar={store.iniciarSesion}
+        onRegistrarse={store.registrarse}
+      />
+    );
+  }
 
   if (store.cargando || !db) {
     return (
@@ -119,6 +180,18 @@ export default function App() {
             ? 'Los cambios se guardan en la nube y se comparten entre navegadores.'
             : 'Datos guardados solo en este navegador.'}
         </p>
+        {store.usuario && (
+          <div className="sidebar-user">
+            <span className="muted small">{store.usuario.email}</span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm sidebar-logout"
+              onClick={() => void store.cerrarSesion()}
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        )}
       </aside>
 
       <div className="main-col">
@@ -147,7 +220,12 @@ export default function App() {
 
         <main className="content">
           {vista === 'dashboard' && (
-            <Dashboard db={db} onAbrirConversacion={irAConversacion} onIrA={setVista} />
+            <Dashboard
+              db={db}
+              onCrearConversacion={(datos) => store.crearConversacion({ ...datos, prioridad: 'media' })}
+              onAbrirConversacion={irAConversacion}
+              onIrA={setVista}
+            />
           )}
           {vista === 'contactos' && (
             <Contacts
@@ -160,6 +238,45 @@ export default function App() {
               onIrAPipeline={() => setVista('pipeline')}
             />
           )}
+          {vista === 'empresas' && (
+            <CompaniesModule
+              db={db}
+              workspaceId={store.workspaceId}
+              modo={store.modo}
+              notificar={store.notificarOperacion}
+            />
+          )}
+          {vista === 'tareas' && (
+            <TasksModule
+              db={db}
+              workspaceId={store.workspaceId}
+              modo={store.modo}
+              notificar={store.notificarOperacion}
+            />
+          )}
+          {vista === 'agentes' && (
+            <AgentsModule workspaceId={store.workspaceId} modo={store.modo} notificar={store.notificarOperacion} />
+          )}
+          {vista === 'conocimiento' && (
+            <KnowledgeModule workspaceId={store.workspaceId} modo={store.modo} notificar={store.notificarOperacion} />
+          )}
+          {vista === 'automatizaciones' && (
+            <AutomationsModule workspaceId={store.workspaceId} modo={store.modo} notificar={store.notificarOperacion} />
+          )}
+          {vista === 'analitica' && (
+            <AnalyticsModule db={db} workspaceId={store.workspaceId} modo={store.modo} notificar={store.notificarOperacion} />
+          )}
+          {vista === 'equipo' && (
+            <TeamModule workspaceId={store.workspaceId} modo={store.modo} notificar={store.notificarOperacion} />
+          )}
+          {vista === 'configuracion' && (
+            <SettingsModule
+              workspaceId={store.workspaceId}
+              modo={store.modo}
+              notificar={store.notificarOperacion}
+              usuarioEmail={store.usuario?.email}
+            />
+          )}
           {vista === 'conversaciones' && (
             <Conversations
               db={db}
@@ -168,6 +285,67 @@ export default function App() {
               onActualizarConversacion={store.actualizarConversacion}
               onCrearConversacion={store.crearConversacion}
               onVerContacto={irAContacto}
+              onClasificar={async (conversacionId, mensaje) => {
+                try {
+                  const token = await tokenDeSesion();
+                  const resp = await fetch('/api/agents/classify', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    },
+                    body: JSON.stringify({ mensaje, conversacionId }),
+                  });
+                  const datos = (await resp.json().catch(() => null)) as {
+                    data?: { categoria?: string; resumen?: string; fuente?: string };
+                  } | null;
+                  if (!resp.ok || !datos?.data?.categoria) return null;
+                  return {
+                    categoria: datos.data.categoria,
+                    resumen: datos.data.resumen ?? '',
+                    fuente: datos.data.fuente ?? 'local',
+                  };
+                } catch {
+                  return null;
+                }
+              }}
+              onSugerirBorrador={async (_conversacionId, pregunta) => {
+                try {
+                  const token = await tokenDeSesion();
+                  const resp = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    },
+                    body: JSON.stringify({ mensaje: pregunta }),
+                  });
+                  const datos = (await resp.json().catch(() => null)) as { respuesta?: string } | null;
+                  return datos?.respuesta ?? null;
+                } catch {
+                  return null;
+                }
+              }}
+              onAgregarNota={async (conversacionId, contenido) => {
+                if (!store.workspaceId) return false;
+                try {
+                  const { supabase: cliente } = await import('./services/supabaseClient');
+                  if (!cliente) return false;
+                  const { error } = await cliente.from('conversation_notes').insert({
+                    workspace_id: store.workspaceId,
+                    conversacion_id: conversacionId,
+                    autor: store.usuario?.id ?? null,
+                    autor_nombre: store.usuario?.email ?? 'Equipo',
+                    contenido,
+                  });
+                  if (error) throw error;
+                  store.notificarOperacion('exito', 'Nota privada agregada.');
+                  return true;
+                } catch (err) {
+                  store.notificarOperacion('error', err instanceof Error ? err.message : 'No se pudo guardar la nota.');
+                  return false;
+                }
+              }}
             />
           )}
           {vista === 'pipeline' && (
@@ -179,7 +357,11 @@ export default function App() {
             />
           )}
           {vista === 'integraciones' && (
-            <Integrations onIrChatbot={() => setVista('chatbot')} />
+            <Integrations
+              onIrChatbot={() => setVista('chatbot')}
+              workspaceId={store.workspaceId}
+              onNotificar={store.notificarOperacion}
+            />
           )}
           {vista === 'chatbot' && <Chatbot db={db} />}
         </main>

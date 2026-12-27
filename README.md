@@ -1,4 +1,23 @@
-# Nexo CRM — Fase 011 (versión local funcional)
+# NEXO CRM 2.0 — AI Operations Hub
+
+> CRM conversacional, comercial y agéntico (Top Learning · grupo E1601.2).
+> Evolución de la Fase 011 sobre el stack validado (Vite + React + Supabase + Vercel Functions).
+> Estado por fase: [`STATUS.md`](STATUS.md) · Arquitectura: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
+> Integraciones: [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md) · Seguridad: [`docs/SECURITY.md`](docs/SECURITY.md) ·
+> API/MCP: [`docs/API.md`](docs/API.md) · Guías: [`docs/GUIDES.md`](docs/GUIDES.md) · Pruebas: [`TEST_REPORT.md`](TEST_REPORT.md)
+
+## Módulos 2.0
+
+Inicio (dashboard ejecutivo) · Bandeja de entrada omnicanal (Realtime, modo humano/copiloto/autónomo, notas privadas, borrador IA) · Contactos (empresa, responsable, campos personalizados) · Empresas · Ventas y oportunidades (7 etapas + campos comerciales) · Tareas · Agentes de IA (AI Agent Studio) · Base de conocimiento · Automatizaciones (n8n) · Integraciones (canales + verificación real) · Copiloto IA acotado al CRM · Analítica · Equipo · Configuración.
+
+- **Auth + aislamiento:** cuentas Supabase Auth con workspace propio y RLS por workspace (datos demo «Comercial Nova México» por workspace nuevo).
+- **Canales:** webhooks entrantes (WhatsApp/Facebook/Instagram/Telegram/Web/n8n) con idempotencia; salida desde la bandeja con bloqueo servidor de modo humano/autónomo.
+- **IA:** OpenRouter (proveedor inicial configurable), OpenAI, Anthropic y Meta/Llama; clasificador con salida estructurada validada + fallback local; chatbot/copiloto solo con datos del CRM.
+- **API/MCP:** REST `/api/v1/*` y MCP remoto `/api/mcp` (+ puente stdio `npm run mcp`), fail-closed sin `CRM_API_KEY`.
+
+## Qué no está conectado todavía (honesto)
+
+Telegram/WhatsApp/Facebook/Instagram **reales** y los modelos generativos requieren tus credenciales en Vercel (ver `docs/INTEGRATIONS.md`). Sin ellas, la app funciona en modo local/demo y lo indica en pantalla: nunca se muestra un canal como conectado sin verificarlo.
 
 ## Versión publicada
 
@@ -9,6 +28,8 @@
 El proyecto de Vercel está conectado al repositorio: cada push a `main` despliega
 automáticamente. Sus variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`
 (Production + Preview) ya están configuradas en Vercel.
+**Novedad 2.0:** al abrir la app se pide **iniciar sesión** (o crear cuenta); cada
+cuenta recibe su propio workspace con la demo de Comercial Nova México.
 
 > La versión publicada es la misma app estática compilada (rama `gh-pages` del repo).
 > Cuando se compila con las variables de Supabase, **local y publicado comparten la

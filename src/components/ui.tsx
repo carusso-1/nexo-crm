@@ -19,6 +19,7 @@ export function Badge({ tono = 'gris', children }: { tono?: Tono; children: Reac
 export function badgeEstado(estado: ConversationStatus): { tono: Tono; etiqueta: string } {
   if (estado === 'abierta') return { tono: 'turquesa', etiqueta: 'Abierta' };
   if (estado === 'pendiente') return { tono: 'ambar', etiqueta: 'Pendiente' };
+  if (estado === 'pospuesta') return { tono: 'azul', etiqueta: 'Pospuesta' };
   return { tono: 'verde', etiqueta: 'Resuelta' };
 }
 
