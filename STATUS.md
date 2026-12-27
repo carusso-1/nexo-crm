@@ -31,7 +31,7 @@
 - [x] Control humano aplicado en servidor (`channels/send` bloquea autónomo si humano/copiloto)
 - [x] Borradores IA con aprobación (copiloto) en bandeja
 - [x] Idempotencia de webhooks (`webhook_events` + `mensajes.id_externo` único) — probado en producción: duplicado ignorado, 1 mensaje
-- [ ] Saliente real a Telegram: **pendiente de que Daniel envíe /start al bot** (la API responde `chat not found` hasta que exista conversación iniciada por el usuario; verificado en vivo, no es fallo del CRM)
+- [x] Saliente real a Telegram: tras `/start` del usuario y con el token vigente en Vercel, `POST /api/channels/send` devolvió `enviado:true` (mensaje entregado al chat del usuario) — **ida y vuelta probadas**
 
 ## FASE 3 — CRM inteligente
 

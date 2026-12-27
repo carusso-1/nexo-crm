@@ -19,7 +19,7 @@
 | 2 | Contactos persisten tras recargar | Dato creado visible tras recarga | Contacto de prueba leído con JWT tras re-login implícito (nueva sesión) | ✅ | `test-auth.cjs`: «crea contacto…», «lee su contacto» |
 | 3 | Conversaciones se almacenan | Mensaje entrante persiste | Webhook web crea conversación (suite API) | ✅ | «webhook web crea conversación» |
 | 4 | Mensajes consultables/enviables según canal | GET conversación + envío saliente | REST devuelve historial; `channels/send` responde y bloquea por origen | ✅ | Suite API: metrics/contactos OK; send 403 sin origen y 404 si no existe |
-| 5 | Telegram bidireccional (si configurado) | Ida y vuelta real | Webhook **registrado y activo** (@CRM_DacoBot): `getMe` OK, `setWebhook` OK, update firmado creó conversación y duplicado ignorado (1 mensaje). Saliente bloqueado por Telegram con `chat not found` hasta que el usuario envíe `/start` al bot (comportamiento de la plataforma, verificado en vivo) | ⚠️ Pendiente solo de `/start` del usuario | `getWebhookInfo` pending=0; consultas SQL a `mensajes`/`webhook_events`/`identidades_externas` |
+| 5 | Telegram bidireccional (si configurado) | Ida y vuelta real | **Probado de ida y vuelta**: el usuario envió `/start` (mensaje en `mensajes` vía webhook); con el token vigente cargado en Vercel, `POST /api/channels/send` devolvió `{"ok":true,"enviado":true,"canal":"Telegram"}` y el mensaje llegó al chat del usuario | ✅ | getMe/setWebhook OK; SQL de `mensajes` + respuesta `enviado:true` en vivo |
 | 6 | Webhook duplicado no duplica | Mismo update 2 veces = 1 registro | `ignorado: Update duplicado` | ✅ | `test-api.cjs`: «telegram duplicado ignorado» |
 | 7 | Etiquetas modificables | PATCH persiste | `actualizarConversacion` + PATCH REST con `etiquetas` | ✅ | Código + suite REST (contactos/conversaciones OK) |
 | 8 | Oportunidades cambian de etapa | Mover de etapa persiste e historifica | `cambiarEtapaRemota` + fila en `deal_histories` | ✅ | Suite API (oportunidades) + historial best-effort en store |
@@ -41,8 +41,7 @@
 
 ## Pendientes honestos
 
-- **Telegram saliente**: listo en código y servidor; falta que Daniel envíe `/start` a @CRM_DacoBot (Telegram devuelve `chat not found` antes de ese primer mensaje, verificado en vivo el 2026-12-27).
-- **Revocar el token pegado en chat**: por higiene, revocar con `/revoke` en @BotFather y cargar el nuevo solo en Vercel.
+- **Telegram**: bidireccional probado el 2026-12-27 (entrada `/start` persistida + salida `enviado:true` con token vigente en Vercel). Nota: un primer token devolvió `401 Unauthorized` tras rotación; se resolvió cargando el token vigente directamente en Vercel.
 - WhatsApp/Facebook/Instagram **reales**: requieren tus credenciales en Vercel (ver docs/INTEGRATIONS.md). Hasta entonces se reportan como «Pendiente de credenciales», nunca como conectados.
 - Embeddings del RAG: columna `vector(1536)` lista; la generación automática queda para un proveedor de embeddings configurado.
 - Roles finos (operador vs administrador) a nivel de política por operación: siguiente endurecimiento.
