@@ -56,16 +56,18 @@ async function enviarMeta(idExterno: string, texto: string): Promise<boolean> {
   return resp.ok;
 }
 
-async function enviarTelegram(idExterno: string, texto: string): Promise<boolean> {
+async function enviarTelegram(idExterno: string, texto: string): Promise<{ ok: boolean; detalle?: string }> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token) return false;
+  if (!token) return { ok: false, detalle: 'TELEGRAM_BOT_TOKEN no configurado en el servidor.' };
   const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: idExterno, text: texto }),
     signal: AbortSignal.timeout(10_000),
   });
-  return resp.ok;
+  if (resp.ok) return { ok: true };
+  const datos = (await resp.json().catch(() => ({}))) as { description?: string };
+  return { ok: false, detalle: `Telegram respondió HTTP ${resp.status}: ${datos.description ?? 'sin detalle'}` };
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
@@ -140,16 +142,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     let enviado = false;
+    let detalleEnvio: string | undefined;
     if (canal === 'WhatsApp') enviado = await enviarWhatsApp(idExterno, texto);
-    else if (canal === 'Telegram') enviado = await enviarTelegram(idExterno, texto);
-    else enviado = await enviarMeta(idExterno, texto);
+    else if (canal === 'Telegram') {
+      const resultado = await enviarTelegram(idExterno, texto);
+      enviado = resultado.ok;
+      detalleEnvio = resultado.detalle;
+    } else enviado = await enviarMeta(idExterno, texto);
 
     void despacharEventoN8n('mensaje.enviado', { conversacionId, canal, texto, enviado });
     sendJson(res, 200, {
       ok: true,
       enviado,
       canal,
-      motivo: enviado ? undefined : 'Canal no configurado en el servidor o la plataforma rechazó el envío (revisa los tokens en Vercel).',
+      motivo: enviado ? undefined : (detalleEnvio ?? 'Canal no configurado en el servidor o la plataforma rechazó el envío (revisa los tokens en Vercel).'),
     });
   } catch (err) {
     const detalle = err instanceof Error ? err.message : 'Error interno.';
