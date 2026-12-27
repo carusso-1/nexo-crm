@@ -27,7 +27,7 @@
 ## FASE 2 — CRM conectado
 
 - [x] Asistente Telegram con verificación `getMe` (bot @CRM_DacoBot verificado; token cargado en Vercel como Secret, sin exponerlo)
-- [x] Webhook Telegram registrado (`setWebhook` OK, `pending=0`, sin errores) apuntando a `/api/webhooks/telegram`
+- [x] Webhook Telegram registrado (`setWebhook` OK, `pending=0`, sin errores) en URL canónica `/api/telegram/webhook` (alias `/api/webhooks/telegram`); batería 5/5 verificada en producción (getMe, webhookInfo, POST firmado + duplicado ignorado, 401 sin secreto, salida `enviado:true`)
 - [x] Control humano aplicado en servidor (`channels/send` bloquea autónomo si humano/copiloto)
 - [x] Borradores IA con aprobación (copiloto) en bandeja
 - [x] Idempotencia de webhooks (`webhook_events` + `mensajes.id_externo` único) — probado en producción: duplicado ignorado, 1 mensaje

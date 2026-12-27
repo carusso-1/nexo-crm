@@ -7,7 +7,7 @@
 Bot verificado: **@CRM_DacoBot** (`getMe` OK). Webhook registrado el 2026-12-27:
 
 - `setWebhook` → `ok=true` (“Webhook was set”)
-- `getWebhookInfo` → `url=https://nexo-crm-woad.vercel.app/api/webhooks/telegram`, `pending=0`, sin `last_error_message`
+- `getWebhookInfo` → `url=https://nexo-crm-woad.vercel.app/api/telegram/webhook` (canónica; `/api/webhooks/telegram` sigue como alias), `has_custom_certificate=false`, `allowed_updates=["message"]`, `pending=0`, `last_error_message` vacío
 - Entrada probada con update firmado: creó conversación Telegram en Supabase y el **duplicado se ignoró** (`webhook_events.telegram:<update_id>`, 1 solo mensaje)
 - Entrada real confirmada: el usuario envió `/start` y el mensaje quedó en la bandeja (2026-12-27).
 - Salida real confirmada: con el token vigente en Vercel, `POST /api/channels/send` devolvió `enviado:true` y el mensaje llegó al chat del usuario. (Un token anterior devolvió `401 Unauthorized` tras rotación; se resolvió actualizando `TELEGRAM_BOT_TOKEN` en Vercel y redesplegando. El webhook de entrada no cambia.)
