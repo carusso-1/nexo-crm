@@ -16,9 +16,28 @@ import {
 } from '../http.js';
 
 /**
- * POST /api/webhooks/telegram
- * Telegram envía updates aquí (setWebhook con secret_token).
- * Cabecera de control: X-Telegram-Bot-Api-Secret-Token == TELEGRAM_WEBHOOK_SECRET.
+ * POST /api/webhooks/telegram  (alias canónico: POST /api/telegram/webhook)
+ *
+ * Webhook HTTPS de Telegram para Nexo CRM (Vercel Functions).
+ * Persistencia: usa setWebhook (HTTPS público, sin polling): la conexión
+ * sobrevive a redeploys; se pierde solo si se rota el token, cambia el
+ * dominio o se borra el bot. No uses localhost como webhook de producción.
+ *
+ * Variables requeridas en el servidor (Vercel → Settings → Environment Variables):
+ *   TELEGRAM_BOT_TOKEN       Token del bot (@BotFather). Secret, solo servidor.
+ *   TELEGRAM_WEBHOOK_SECRET  Secreto del webhook (inventado por ti, 32+ caracteres).
+ *                            Debe coincidir con el secret_token de setWebhook.
+ * Registro (una vez, o tras rotar token/dominio):
+ *   POST https://api.telegram.org/bot<TOKEN>/setWebhook
+ *     { "url": "https://nexo-crm-woad.vercel.app/api/telegram/webhook",
+ *       "secret_token": "<TELEGRAM_WEBHOOK_SECRET>",
+ *       "allowed_updates": ["message"],
+ *       "drop_pending_updates": false, "max_connections": 40 }
+ * Rotación del secreto: genera uno nuevo, actualízalo en Vercel, redespliega
+ * y vuelve a registrar el webhook con el nuevo secret_token.
+ *
+ * Responde 200 rápido tras persistir (idempotencia por update_id y por
+ * message_id). Cabecera de control: X-Telegram-Bot-Api-Secret-Token.
  */
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (aplicarCors(req, res)) return;
@@ -27,8 +46,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       sendJson(res, 200, {
         ok: true,
         canal: 'Telegram',
+        webhook: 'https://nexo-crm-woad.vercel.app/api/telegram/webhook',
         configurado: Boolean(process.env.TELEGRAM_BOT_TOKEN),
-        detalle: 'Registra esta URL con setWebhook incluyendo secret_token = TELEGRAM_WEBHOOK_SECRET.',
+        secretoConfigurado: Boolean(process.env.TELEGRAM_WEBHOOK_SECRET),
+        detalle: 'POST con X-Telegram-Bot-Api-Secret-Token == TELEGRAM_WEBHOOK_SECRET. Ver comentario del handler para setWebhook/rotación.',
       });
       return;
     }

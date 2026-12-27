@@ -31,6 +31,7 @@ const RUTAS: Array<[RegExp, Handler]> = [
   [/^\/api\/integrations\/test\/?$/, testHandler],
   [/^\/api\/v1(?:\/.*)?$/, v1Handler],
   [/^\/api\/webhooks\/telegram\/?$/, telegramHandler],
+  [/^\/api\/telegram\/webhook\/?$/, telegramHandler],
   [/^\/api\/webhooks\/web\/?$/, webHandler],
   [/^\/api\/webhooks\/n8n\/?$/, n8nHandler],
   [/^\/api\/webhooks\/whatsapp\/?$/, whatsappHandler],
