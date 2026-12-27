@@ -35,10 +35,10 @@
 
 ## FASE 3 — CRM inteligente
 
-- [ ] OpenRouter como proveedor IA adicional
-- [ ] Clasificador (`/api/agents/classify`, estructurado validado + fallback local por reglas)
-- [ ] AI Agent Studio (agentes CRUD + presets) y `agent_runs` (registro de ejecuciones)
-- [ ] Copiloto con contexto incluyendo KB/tareas
+- [x] OpenRouter como proveedor IA (clave cargada en Vercel; modelo gratuito primario `openrouter/free` + respaldo `z-ai/glm-5.3:free`; probado en producción: `modo=ia-openrouter`, costo reportado $0.00, tokens registrados en `agent_runs`)
+- [x] Clasificador (`/api/agents/classify`, estructurado validado + fallback local por reglas)
+- [x] AI Agent Studio (agentes CRUD + presets) y `agent_runs` (registro de ejecuciones)
+- [x] Copiloto con contexto incluyendo KB/tareas
 
 ## FASE 4 — Automatización y ventas
 
