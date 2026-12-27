@@ -2,16 +2,23 @@
 
 > Regla de oro: una integración solo se muestra como **conectada** después de verificarla contra el proveedor real (botón «Verificar conexión» en la sección Integraciones, que llama a `/api/integrations/test`). Si no hay credenciales, el estado honesto es «Pendiente de credenciales».
 
-## Telegram (primer canal externo completo)
+## Telegram (primer canal externo completo) — estado: webhook activo
 
-1. Habla con **@BotFather** → `/newbot` → copia el token.
+Bot verificado: **@CRM_DacoBot** (`getMe` OK). Webhook registrado el 2026-12-27:
+
+- `setWebhook` → `ok=true` (“Webhook was set”)
+- `getWebhookInfo` → `url=https://nexo-crm-woad.vercel.app/api/webhooks/telegram`, `pending=0`, sin `last_error_message`
+- Entrada probada con update firmado: creó conversación Telegram en Supabase y el **duplicado se ignoró** (`webhook_events.telegram:<update_id>`, 1 solo mensaje)
+- Salida: pendiente de que el usuario inicie la conversación en Telegram (error real de la API: `chat not found` hasta enviar `/start`)
+
+1. Habla con **@BotFather** → `/newbot` → copia el token. *(Si lo pegaste en un chat, revócalo con `/revoke` y usa el nuevo.)*
 2. En **Vercel → Settings → Environment Variables** crea:
    - `TELEGRAM_BOT_TOKEN` = token del bot
    - `TELEGRAM_WEBHOOK_SECRET` = secreto inventado por ti (32+ caracteres)
 3. Registra el webhook abriendo esta URL en tu navegador (sustituye los valores):
    `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://nexo-crm-woad.vercel.app/api/webhooks/telegram&secret_token=<TU_SECRETO>`
 4. En la app: **Integraciones → Telegram → Verificar conexión** (debe decir «Bot conectado: @tu_bot»).
-5. Escríbele al bot: el mensaje aparecerá en la bandeja. Responde desde la bandeja y confirma la recepción en Telegram.
+5. Abre el bot en Telegram y envía **/start** (o cualquier mensaje): aparecerá en la bandeja. Responde desde la bandeja y confirma la recepción en Telegram.
 6. **Un solo responsable por bot**: o este webhook, o n8n. Nunca ambos a la vez.
 
 ## WhatsApp (Cloud API oficial)
