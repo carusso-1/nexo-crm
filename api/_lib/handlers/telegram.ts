@@ -1,9 +1,9 @@
-﻿import {
+import {
   asegurarContactoExterno,
   obtenerOCrearConversacion,
   registrarEventoWebhook,
   registrarMensajeEntrante,
-} from '../_lib/crmServer.js';
+} from '../crmServer.js';
 import {
   aplicarCors,
   cabecera,
@@ -13,7 +13,7 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http.js';
+} from '../http.js';
 
 /**
  * POST /api/webhooks/telegram

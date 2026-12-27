@@ -1,6 +1,6 @@
-import { proveedoresDisponibles, type ProveedorIA } from '../_lib/chatCore.js';
-import { actualizarConversacion, workspacePorDefecto } from '../_lib/crmServer.js';
-import { autorizarUsuarioOApiKey } from '../_lib/authn.js';
+import { proveedoresDisponibles, type ProveedorIA } from '../chatCore.js';
+import { actualizarConversacion, workspacePorDefecto } from '../crmServer.js';
+import { autorizarUsuarioOApiKey } from '../authn.js';
 import {
   aplicarCors,
   leerJson,
@@ -8,8 +8,8 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http.js';
-import { clienteServidor } from '../_lib/supabaseServer.js';
+} from '../http.js';
+import { clienteServidor } from '../supabaseServer.js';
 
 /**
  * POST /api/agents/classify { mensaje, conversacionId?, proveedor? }

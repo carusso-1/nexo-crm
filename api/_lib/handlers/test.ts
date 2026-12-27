@@ -1,13 +1,13 @@
-import { autorizarUsuarioOApiKey } from '../_lib/authn.js';
-import { workspacePorDefecto } from '../_lib/crmServer.js';
+import { autorizarUsuarioOApiKey } from '../authn.js';
+import { workspacePorDefecto } from '../crmServer.js';
 import {
   aplicarCors,
   leerJson,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http.js';
-import { clienteServidor } from '../_lib/supabaseServer.js';
+} from '../http.js';
+import { clienteServidor } from '../supabaseServer.js';
 
 /**
  * POST /api/integrations/test { canal }

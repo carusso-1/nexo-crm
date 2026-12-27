@@ -1,11 +1,11 @@
-﻿import {
+import {
   construirContexto,
   llamarIA,
   proveedoresDisponibles,
   respuestaLocal,
   type ProveedorIA,
-} from './_lib/chatCore.js';
-import { workspacePorDefecto } from './_lib/crmServer.js';
+} from '../chatCore.js';
+import { workspacePorDefecto } from '../crmServer.js';
 import {
   aplicarCors,
   cabecera,
@@ -14,8 +14,8 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/http.js';
-import { clienteAnonimo, clienteServidor } from './_lib/supabaseServer.js';
+} from '../http.js';
+import { clienteAnonimo, clienteServidor } from '../supabaseServer.js';
 
 /**
  * POST /api/chat { mensaje, proveedor? }
