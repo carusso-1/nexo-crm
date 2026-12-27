@@ -75,12 +75,21 @@ export async function workspacePorDefecto(): Promise<string> {
   const delEnv = process.env.CRM_DEFAULT_WORKSPACE_ID;
   if (delEnv) return delEnv;
   if (workspaceCache) return workspaceCache;
-  const db = clienteServidor();
-  const { data, error } = await db.from('workspaces').select('id')
-    .order('fecha_creacion', { ascending: true }).limit(1).maybeSingle();
-  asegurarOk(error, 'Obtener workspace');
-  if (!data) throw new Error('No hay ningún workspace en la base de datos (ejecuta el seed desde la app).');
-  workspaceCache = (data as { id: string }).id;
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const db = clienteServidor();
+    const { data, error } = await db.from('workspaces').select('id')
+      .order('fecha_creacion', { ascending: true }).limit(1).maybeSingle();
+    asegurarOk(error, 'Obtener workspace');
+    if (data) {
+      workspaceCache = (data as { id: string }).id;
+      return workspaceCache;
+    }
+  }
+  // Sin service role (demo aún no migrada en Vercel): el workspace demo
+  // creado por la migración 20261227120000. Las consultas posteriores
+  // con clave pública respetan RLS: lo que no se pueda leer degradará
+  // a respuestas locales vacías en vez de romper el endpoint.
+  workspaceCache = '020b97b5-381f-4731-af69-904a3aaf898e';
   return workspaceCache;
 }
 
