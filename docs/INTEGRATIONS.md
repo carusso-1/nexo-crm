@@ -9,7 +9,8 @@ Bot verificado: **@CRM_DacoBot** (`getMe` OK). Webhook registrado el 2026-12-27:
 - `setWebhook` → `ok=true` (“Webhook was set”)
 - `getWebhookInfo` → `url=https://nexo-crm-woad.vercel.app/api/webhooks/telegram`, `pending=0`, sin `last_error_message`
 - Entrada probada con update firmado: creó conversación Telegram en Supabase y el **duplicado se ignoró** (`webhook_events.telegram:<update_id>`, 1 solo mensaje)
-- Salida: pendiente de que el usuario inicie la conversación en Telegram (error real de la API: `chat not found` hasta enviar `/start`)
+- Entrada real confirmada: el usuario envió `/start` y el mensaje quedó en la bandeja (2026-12-27).
+- Salida: la API de Telegram respondió `401 Unauthorized` al enviar con el token guardado en Vercel — el token fue revocado/rotado tras exponerse en chat. Para reactivar la salida: genera un token nuevo con `/revoke` si aún no lo hiciste y cárgalo **solo** en Vercel (`TELEGRAM_BOT_TOKEN`), sin pegarlo en esta conversación; el webhook de entrada no cambia (la URL y el secreto siguen iguales).
 
 1. Habla con **@BotFather** → `/newbot` → copia el token. *(Si lo pegaste en un chat, revócalo con `/revoke` y usa el nuevo.)*
 2. En **Vercel → Settings → Environment Variables** crea:
